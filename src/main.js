@@ -45,6 +45,7 @@ import { sky } from './sky.js'
 import { animateWeatherIcon, counter, createThreads } from './motion.js'
 import { replayControls } from './replay.js'
 import { openGauge } from './gauge.js'
+import { inUpperPeninsula } from './season.js'
 
 createIcons({
   icons: {
@@ -174,6 +175,11 @@ function display(data, location, distance, layers) {
   model = data
   chosen = 0
   el('location').textContent = siteName()
+  el('gaugeButton').textContent = inUpperPeninsula(site)
+    ? 'Keweenaw Snow Gauge'
+    : 'Season Tracker'
+  el('openGauge').hidden = false
+  if (el('gauge').open) el('gauge').close()
   el('radius').value = radius
   el('coordinates').textContent =
     Math.abs(site.lat).toFixed(3) +
@@ -190,6 +196,7 @@ function display(data, location, distance, layers) {
 }
 async function load(location, distance) {
   replay.pause()
+  el('openGauge').hidden = location !== site
   const seq = ++request
   const grid = layout(location, distance)
   status('Updating…')
@@ -225,6 +232,7 @@ async function load(location, distance) {
         geography(layout(home, 10)).catch(() => null),
       )
     el('radius').value = radius
+    el('openGauge').hidden = false
     status(
       location === site && distance === radius
         ? 'Offline · retry'
@@ -594,7 +602,7 @@ el('motion').onchange = (e) => {
 el('settings').onclick = () => el('preferences').showModal()
 el('openGauge').onclick = () => {
   replay.pause()
-  openGauge(metric)
+  openGauge(metric, site, model.rows[0].tz)
 }
 el('details').onclick = el('about').onclick = () => el('info').showModal()
 document.querySelectorAll('dialog').forEach((d) => {
@@ -676,7 +684,7 @@ function locate() {
       })
     },
     failed,
-    { timeout: 9500, maximumAge: 300000 },
+    { timeout: 9500, maximumAge: 0 },
   )
 }
 el('locate').onclick = locate

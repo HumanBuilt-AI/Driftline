@@ -69,6 +69,28 @@ try {
   await page.waitForFunction(() =>
     document.querySelector('#location').textContent.startsWith('Marquette'),
   )
+  assert.equal(await page.innerText('#gaugeButton'), 'Keweenaw Snow Gauge')
+  await page.click('#place')
+  await page.fill('#query', 'Chicago')
+  await page.locator('#results button').filter({ hasText: 'Chicago, Illinois' }).first().click()
+  await page.waitForSelector('#location:has-text("Chicago")')
+  await page.reload()
+  await page.waitForSelector('#location:has-text("Chicago")')
+  assert.equal(await page.innerText('#gaugeButton'), 'Season Tracker')
+  await page.route('https://archive-api.open-meteo.com/**', (r) => r.abort(), { times: 1 })
+  await page.click('#openGauge')
+  await page.waitForSelector('#seasonRetry')
+  assert.equal(await page.locator('#countyMethod').isVisible(), false)
+  assert.equal(await page.locator('#gaugeTotal').isVisible(), false)
+  await page.click('#seasonRetry')
+  await page.waitForSelector('#gaugeTotal')
+  assert.match(await page.innerText('#gaugeTotal'), /cm/)
+  assert.match(await page.innerText('#seasonLocation'), /Chicago/)
+  assert.equal(await page.locator('#gaugeMonths button').count(), 12)
+  assert.equal(await page.locator('#recordMark').isVisible(), false)
+  await page.locator('#seasons button').last().click()
+  assert.match(await page.innerText('#gaugeDate'), /^Jul .*Jun/)
+  await page.keyboard.press('Escape')
   assert.deepEqual(errors, [])
   const gps = await browser.newPage({
     permissions: ['geolocation'],
@@ -78,6 +100,12 @@ try {
   await gps.waitForFunction(
     () => document.querySelector('#location').textContent === 'My location',
   )
+  assert.equal(await gps.evaluate(() => localStorage.getItem('place')), null)
+  assert.equal(await gps.innerText('#gaugeButton'), 'Keweenaw Snow Gauge')
+  await gps.context().setGeolocation({ latitude: 41.85, longitude: -87.65 })
+  await gps.click('#place')
+  await gps.click('#locate')
+  await gps.waitForSelector('#gaugeButton:has-text("Season Tracker")')
   assert.equal(await gps.evaluate(() => localStorage.getItem('place')), null)
   const offline = await browser.newPage({
     permissions: [],

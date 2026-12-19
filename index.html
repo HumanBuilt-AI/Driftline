@@ -155,8 +155,8 @@
         </button>
       </section>
       <div class="gauge-launch">
-        <button class="glass" id="openGauge" aria-haspopup="dialog" aria-controls="gauge">
-          <i data-lucide="ruler"></i>Keweenaw Snow Gauge<i data-lucide="chevron-right"></i>
+        <button class="glass" id="openGauge" aria-haspopup="dialog" aria-controls="gauge" hidden>
+          <i data-lucide="ruler"></i><span id="gaugeButton">Season Tracker</span><i data-lucide="chevron-right"></i>
         </button>
       </div>
       <div class="widgets">
@@ -233,6 +233,11 @@
     <dialog id="gauge" aria-labelledby="gaugeTitle">
       <button class="close circle" aria-label="Close"><i data-lucide="x"></i></button>
       <h2 id="gaugeTitle">Keweenaw Snow Gauge</h2>
+      <p id="seasonLocation" hidden></p>
+      <div id="seasonStatus" hidden>
+        <p role="status"></p>
+        <button id="seasonRetry" class="glass" hidden>Try again</button>
+      </div>
       <div id="seasons" class="switch" role="group" aria-label="Snow season"></div>
       <div class="gauge-display">
         <div>
@@ -259,7 +264,21 @@
           <div id="recordMark">Record</div>
         </div>
       </div>
-      <div class="gauge-method">
+      <div class="gauge-method" id="trackerMethod" hidden>
+        <h3>How the season adds up</h3>
+        <p id="seasonPeriod"></p>
+        <p>
+          We add each day’s estimated fresh snowfall through the last available
+          full day. The amber marker shows last year’s total through the same
+          date. Snow on the ground can be lower as snow settles or melts.
+        </p>
+        <div class="gauge-links">
+          <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">
+            Open-Meteo historical data <i data-lucide="arrow-up-right"></i>
+          </a>
+        </div>
+      </div>
+      <div class="gauge-method" id="countyMethod">
         <h3>How the snow adds up</h3>
         <p>
           Each morning, a Keweenaw County Road Commission foreman measures fresh

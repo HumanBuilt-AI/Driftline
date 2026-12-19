@@ -1,15 +1,16 @@
 import './gauge.css'
+import { getSeasons, inUpperPeninsula } from './season.js'
 import snapshot from './keweenaw.json'
 
 const el = (id) => document.getElementById(id)
-const months = ['Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May']
+const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 // Monthly fresh snowfall in inches from Visit Keweenaw's 1978–79 record table.
 const record = [0, 49.2, 116.4, 111.4, 53, 52.6, 7.8, 0]
 const sum = (values) => values.reduce((a, b) => a + b, 0)
-let report = snapshot
+let county = snapshot
 let request
 
-function compareSeasons(total, format, position, complete) {
+function compareSeasons(report, total, format, position, complete) {
   const { checked, previousToDate } = report
   const date = new Date(checked + 'T12:00:00Z')
   if (date.getUTCMonth() === 1 && date.getUTCDate() === 29)
@@ -18,9 +19,9 @@ function compareSeasons(total, format, position, complete) {
   const cutoff = date.toLocaleDateString('en-US', {
     month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
   })
-  const gap = Number((total - previousToDate).toFixed(2))
+  const gap = total - previousToDate
   const direction = gap > 0 ? 'ahead of' : 'behind'
-  el('gaugeGap').textContent = gap === 0
+  el('gaugeGap').textContent = format(Math.abs(gap)) === format(0)
     ? 'Even with last year'
     : format(Math.abs(gap)) + ' ' + direction + ' last year'
   el('priorTotal').textContent = format(previousToDate) +
@@ -28,18 +29,19 @@ function compareSeasons(total, format, position, complete) {
   el('priorMark').style.bottom = position(previousToDate)
 }
 
-function drawMonths(values, format) {
+function drawMonths(names, values, format) {
   const max = Math.max(1, ...values)
   const chart = el('gaugeMonths')
   chart.replaceChildren()
   const show = (i) => {
-    el('monthValue').textContent = months[i] + ' · ' + format(values[i])
+    el('monthValue').textContent = names[i] + ' · ' + format(values[i])
     for (const [index, bar] of Array.from(chart.children).entries())
       bar.classList.toggle('highlight', index === i)
   }
-  months.forEach((name, i) => {
+  names.forEach((name, i) => {
     const bar = document.createElement('button')
-    bar.textContent = name
+    bar.textContent = names.length === 12 ? name[0] : name
+    bar.title = name
     bar.disabled = i >= values.length
     if (!bar.disabled) {
       bar.style.setProperty('--amount', values[i] / max)
@@ -48,77 +50,114 @@ function drawMonths(values, format) {
     }
     chart.append(bar)
   })
-  show(values.length === 8 ? values.indexOf(Math.max(...values)) : values.length - 1)
+  show(values.length === names.length ? values.indexOf(Math.max(...values)) : values.length - 1)
 }
 
-export async function openGauge(metric) {
-  const dialog = el('gauge')
+function render(report, metric, selected = 0) {
+  const local = Boolean(report.earlier)
+  const start = local ? report.startMonth : 9
+  const names = months.concat(months).slice(start, start + (local ? 12 : 8))
+  const options = [report.monthly, report.previous, report.earlier || record]
+  const year = report.year
+  const factor = metric ? 2.54 : 1
+  const peak = Math.max(...options.map(sum)) * factor
+  const step = local
+    ? [1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 250, 500, 1000].find(n => n * 4 >= peak) || Math.ceil(peak / 4)
+    : metric ? 250 : 100
+  const steps = Math.max(4, Math.ceil(peak / step))
+  const position = (value) => (value * factor * 100) / (steps * step) + '%'
   const format = (inches) =>
-    Number((inches * (metric ? 2.54 : 1)).toFixed(metric ? 1 : 2)) +
-    (metric ? ' cm' : '″')
-  let selected = 0
-  function select(index) {
-    selected = index
-    const values = [report.monthly, report.previous, record][index]
-    const total = sum(values)
-    const year = report.year
-    const date = new Date(report.checked + 'T12:00:00Z').toLocaleDateString('en-US', {
-      month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
-    })
-    const complete = report.checked >= (year + 1) + '-06-01'
-    const labels = [complete ? 'Final snowfall' : 'Season snowfall', 'Final snowfall', 'Record snowfall']
-    el('gaugeLabel').textContent = labels[index]
-    el('gaugeDate').textContent = [
-      'County report checked ' + date,
-      'October ' + (year - 1) + ' – May ' + year,
-      'October 1978 – May 1979',
-    ][index]
-    el('gaugeTotal').textContent = format(total)
-    el('recordValue').textContent = format(sum(record))
-    const seasons = el('seasons')
-    for (const [i, start] of [year, year - 1, 1978].entries()) {
-      const button = seasons.children[i]
-      button.textContent = start + '–' + String(start + 1).slice(-2)
-      button.setAttribute('aria-pressed', i === index)
-    }
-
-    // Keep a common vertical scale across winters, independent of each bar chart.
-    const step = metric ? 250 : 100
-    const factor = metric ? 2.54 : 1
-    const peak = Math.max(sum(record), sum(report.monthly), sum(report.previous))
-    const steps = Math.ceil((peak * factor) / step)
-    const position = (value) => (value * factor * 100) / (steps * step) + '%'
-    el('snowFill').style.height = position(total)
+    Number((inches * factor).toFixed(metric ? 1 : 2)) + (metric ? ' cm' : '″')
+  const date = new Date(report.checked + 'T12:00:00Z').toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+  })
+  const complete = !local && report.checked >= (year + 1) + '-06-01'
+  const ticks = el('gaugeTicks')
+  ticks.replaceChildren()
+  for (let i = 0; i <= steps; i++) {
+    const tick = document.createElement('span')
+    tick.textContent = i * step + (metric ? ' cm' : '″')
+    ticks.append(tick)
+  }
+  el('recordMark').hidden = local
+  if (!local) {
     el('recordMark').style.bottom = position(sum(record))
-    el('gaugeComparison').hidden = el('priorMark').hidden = index !== 0
-    if (index === 0) compareSeasons(total, format, position, complete)
-    const ticks = el('gaugeTicks')
-    ticks.replaceChildren()
-    for (let i = 0; i <= steps; i++) {
-      const tick = document.createElement('span')
-      tick.textContent = i * step + (metric ? ' cm' : '″')
-      ticks.append(tick)
-    }
-    drawMonths(values, format)
+    el('recordValue').textContent = format(sum(record))
   }
 
-  el('seasons').replaceChildren()
-  for (let i = 0; i < 3; i++) {
-    const button = document.createElement('button')
-    button.onclick = () => select(i)
-    el('seasons').append(button)
+  const seasons = el('seasons')
+  function select(index) {
+    const values = options[index]
+    const total = sum(values)
+    const startYear = !local && index === 2 ? 1978 : year - index
+    el('gaugeLabel').textContent = local ? 'Estimated snowfall'
+      : index === 2 ? 'Record snowfall'
+      : index || complete ? 'Final snowfall' : 'Season snowfall'
+    el('gaugeDate').textContent = index === 0
+      ? (local ? 'Through ' : 'County report checked ') + date
+      : names[0] + ' ' + startYear + ' – ' + names.at(-1) + ' ' + (startYear + Number(start !== 0))
+    el('gaugeTotal').textContent = format(total)
+    for (const [i, button] of Array.from(seasons.children).entries())
+      button.setAttribute('aria-pressed', i === index)
+    el('snowFill').style.height = position(total)
+    el('gaugeComparison').hidden = el('priorMark').hidden = index !== 0
+    if (index === 0) compareSeasons(report, total, format, position, complete)
+    drawMonths(names, values, format)
   }
-  select(0)
-  dialog.showModal()
+
+  seasons.replaceChildren()
+  for (const [i, y] of [year, year - 1, local ? year - 2 : 1978].entries()) {
+    const button = document.createElement('button')
+    button.textContent = start === 0 ? String(y) : y + '–' + String(y + 1).slice(-2)
+    button.onclick = () => select(i)
+    seasons.append(button)
+  }
+  select(selected)
+}
+
+export async function openGauge(metric, site, tz) {
+  const dialog = el('gauge')
+  const local = !inUpperPeninsula(site)
+  const status = el('seasonStatus')
+  const display = dialog.querySelector('.gauge-display')
+  dialog.classList.toggle('tracker', local)
+  el('gaugeTitle').textContent = local ? 'Season Tracker' : 'Keweenaw Snow Gauge'
+  el('countyMethod').hidden = local
+  el('trackerMethod').hidden = el('seasonLocation').hidden = status.hidden = !local
+  display.hidden = el('seasons').hidden = local
+  if (local) {
+    el('seasonLocation').textContent = [site.name, site.region].filter(Boolean).join(', ')
+    el('seasonPeriod').textContent = 'The season runs from ' +
+      (site.lat < 0 ? 'January to December' : 'July to June') +
+      '. Open-Meteo estimates snowfall for the area around the map center.'
+    status.querySelector('p').textContent = 'Loading snowfall history…'
+    el('seasonRetry').hidden = true
+    el('seasonRetry').onclick = () => openGauge(metric, site, tz)
+  } else render(county, metric)
+  if (!dialog.open) dialog.showModal()
   dialog.scrollTop = 0
   request?.abort()
-  request = new AbortController()
+  const controller = new AbortController()
+  request = controller
+  const signal = controller.signal
+  dialog.onclose = () => {
+    if (!dialog.open) controller.abort()
+  }
   try {
-    const response = await fetch('/api/keweenaw', { signal: request.signal })
+    if (local) {
+      const history = await getSeasons(site, tz, signal)
+      if (signal.aborted || !dialog.open) return
+      render(history, metric)
+      status.hidden = true
+      display.hidden = el('seasons').hidden = false
+      return
+    }
+    const response = await fetch('/api/keweenaw', { signal })
     if (!response.ok) return
     const latest = await response.json()
     if (
-      !(latest.checked >= report.checked) ||
+      signal.aborted ||
+      !(latest.checked >= county.checked) ||
       !Number.isInteger(latest.year) ||
       !Number.isFinite(latest.previousToDate) ||
       latest.previousToDate < 0 ||
@@ -128,11 +167,17 @@ export async function openGauge(metric) {
       latest.monthly.length > 8 ||
       latest.previous.length !== 8 ||
       ![...latest.monthly, ...latest.previous].every(Number.isFinite) ||
-      JSON.stringify(latest) === JSON.stringify(report)
+      JSON.stringify(latest) === JSON.stringify(county)
     ) return
-    report = latest
-    if (dialog.open) select(selected)
+    county = latest
+    const selected = Array.from(el('seasons').children)
+      .findIndex(button => button.getAttribute('aria-pressed') === 'true')
+    if (dialog.open) render(county, metric, selected)
   } catch {
-    // The dated snapshot remains usable when the report cannot be loaded.
+    if (local && !signal.aborted) {
+      status.querySelector('p').textContent = 'Snowfall history is unavailable for this location right now.'
+      el('seasonRetry').hidden = false
+    }
+    // The county gauge keeps its dated snapshot when the report is unavailable.
   }
 }

@@ -20,6 +20,12 @@ The building button switches between the area view and a half-mile neighborhood.
 
 Run `npm test` for deterministic data tests. With the dev server running and Playwright Chromium installed, run `npm run test:browser` for a live-service smoke test. Set `CHROMIUM_PATH` to use an installed Chromium executable.
 
+## Season Tracker
+
+The selected map center (search, saved town or GPS) controls which button appears. Houghton is the initial map. Inside Michigan’s Upper Peninsula, the app shows the Keweenaw Snow Gauge. The local outline in `src/upper-peninsula.json` combines the 15 U.P. counties from the [2024 Census county boundaries](https://www2.census.gov/geo/tiger/GENZ2024/shp/cb_2024_us_county_500k.zip), simplified to about 100 meters. Shorelines and border locations are approximate.
+
+Elsewhere, opening Season Tracker requests daily snowfall in centimeters from the [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) for the map center, rounded to three decimal places. These are gridded estimates. The current and two preceding seasons run July–June in the north and January–December in the south. The comparison uses the same month and day in the previous season, with February 28 for leap day. The cutoff is the latest available completed local day. A gap within the series or a delay longer than a week shows a retry option. The latest successful result is cached in memory for an hour.
+
 ## Keweenaw Snow Gauge
 
 Open the gauge below the map to compare the two seasons in the [county report](https://www.keweenawcountyonline.org/snowfall-full.php) with the [1978–79 record](https://www.visitkeweenaw.com/blog/post/keweenaw-snow-gauge/). Tap or focus a month for fresh snowfall. Each chart scales to that winter’s peak month. The thermometer uses the same scale across seasons. The county measures new snow daily and moves the roadside marker in spring. These readings stay independent of the selected map location.
