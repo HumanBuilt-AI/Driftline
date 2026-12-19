@@ -69,11 +69,16 @@
   font-size: 13px;
   color: #d1dcee;
 }
-#gaugeGap {
+#gaugeComparison strong {
   font-size: 16px;
   color: white;
   font-weight: 560;
 }
+#gaugeGap {
+  margin-top: 9px;
+}
+#averageTotal::before,
+#averageMark::before,
 #priorTotal::before,
 #priorMark::before {
   content: '';
@@ -83,21 +88,38 @@
   transform: rotate(45deg);
   background: #ffc980;
 }
+#averageTotal::before,
+#averageMark::before {
+  background: #87f1ce;
+  border-radius: 50%;
+}
+#averageTotal::before,
 #priorTotal::before {
   margin: 0 8px 1px 1px;
 }
+#averageMark,
 #priorMark {
   position: absolute;
   left: -10px;
-  right: -4px;
+  right: 50%;
   border-top: 2px dashed #ffc980;
   transform: translateY(50%);
   z-index: 1;
 }
+#averageMark {
+  left: 50%;
+  right: -5px;
+  border-top: 2px solid #87f1ce;
+}
+#averageMark::before,
 #priorMark::before {
   position: absolute;
   left: -3px;
   top: -4.5px;
+}
+#averageMark::before {
+  left: auto;
+  right: -3px;
 }
 .gauge-chart-heading {
   margin: 28px 0 13px;
@@ -311,7 +333,7 @@
     margin-top: 12px;
     font-size: 12px;
   }
-  #gaugeGap {
+  #gaugeComparison strong {
     font-size: 15px;
   }
   .gauge-chart-heading {

@@ -7,10 +7,16 @@
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
     <meta name="theme-color" content="#163986" />
+    <meta name="apple-mobile-web-app-title" content="Driftline" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <title>Driftline</title>
     <link rel="stylesheet" href="/src/splash.css" />
-    <link rel="icon" href="/driftline-icon.svg" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/driftline-icon.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
   </head>
   <body>
     <div id="splash" aria-hidden="true">
@@ -246,6 +252,8 @@
             <div id="gaugeTotal"></div>
             <div id="gaugeDate"></div>
             <div id="gaugeComparison" hidden>
+              <strong id="averageGap"></strong>
+              <span id="averageTotal"></span>
               <strong id="gaugeGap"></strong>
               <span id="priorTotal"></span>
             </div>
@@ -259,6 +267,7 @@
           <div class="snow-tube">
             <div id="snowFill"></div>
             <div id="priorMark" hidden></div>
+            <div id="averageMark" hidden></div>
           </div>
           <div id="gaugeTicks"></div>
           <div id="recordMark">Record</div>
@@ -268,9 +277,9 @@
         <h3>How the season adds up</h3>
         <p id="seasonPeriod"></p>
         <p>
-          We add each day’s estimated fresh snowfall through the last available
-          full day. The amber marker shows last year’s total through the same
-          date. Snow on the ground can be lower as snow settles or melts.
+          We add daily snowfall through the last complete day with data.
+          The average uses the same dates across the previous 20 seasons
+          of Open-Meteo’s ERA5 estimates.
         </p>
         <div class="gauge-links">
           <a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener">
@@ -281,9 +290,10 @@
       <div class="gauge-method" id="countyMethod">
         <h3>How the snow adds up</h3>
         <p>
-          Each morning, a Keweenaw County Road Commission foreman measures fresh
-          snow at a fixed site on Gratiot Lake Road. The county adds each reading
-          to the season total. Snow can settle or melt without reducing that total.
+          The Keweenaw County Road Commission adds each morning’s fresh snow
+          on Gratiot Lake Road to the season total. Melting doesn’t reduce it.
+          The average uses county totals through the same date for the 20
+          winters from 2006–07 to 2025–26.
         </p>
         <p>
           Each spring, crews move the marker on US-41 north of Mohawk to show

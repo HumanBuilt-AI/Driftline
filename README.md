@@ -32,6 +32,17 @@ Open the gauge below the map to compare the two seasons in the [county report](h
 
 On opening, the app requests `/api/keweenaw` from Vercel or the local Vite server. The function verifies October–May totals and requests an hour of CDN caching. Both winters use the county’s running totals for the same calendar date, excluding later entries. February 29 uses February 28 of the prior year. From June through September the gauge compares completed winters. The displayed date is when the report was checked in Michigan. County publication can lag observations. A dated copy in `src/keweenaw.json` works offline and on static hosts without the function.
 
+## Historical averages
+
+On the current season tab, the mint circle shows the mean cumulative snowfall through the date displayed. The amber diamond marks last year. Each season has equal weight. On February 29, non-leap years contribute their totals through February 28.
+
+- The county gauge uses the 20 winters from 2006–07 through 2025–26. Run `node scripts/build-average.js` to regenerate `src/keweenaw-average.json` from the county’s paired calendars. The script checks each day against both running totals and each final season total before writing.
+- Season Tracker requests the preceding 20 seasons of ERA5 snowfall at the map center from [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api). ERA5 has a coarser grid than some recent estimates. The app keeps up to eight averages in memory. Missing days within any comparison period make the average unavailable while the recent seasons remain usable.
+
+## Install icons
+
+The blue Driftline D is available as an SVG, PNG and multi-size ICO favicon. The Apple touch icon is 180 pixels square. The web app manifest provides 192 and 512 pixel icons and a separate maskable 512 pixel version.
+
 ## Snow replay
 
 Press play beside Hourly snowfall or drag across the historical chart. Keyboard users can focus the slider and use the arrow keys, Home, End, Space and Escape. Dry hours play faster. The timer integrates hourly snowfall from zero at the start of the window. Hourly weather follows the selected interval. The bundled offline sample only includes hourly snowfall.

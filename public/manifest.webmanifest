@@ -1,0 +1,16 @@
+{
+  "name": "Driftline",
+  "short_name": "Driftline",
+  "description": "Explore local snowfall, replay the past 24 hours and compare snow seasons.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#163986",
+  "theme_color": "#163986",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

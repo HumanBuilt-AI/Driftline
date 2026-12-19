@@ -1,5 +1,6 @@
 import './gauge.css'
 import { getSeasons, inUpperPeninsula } from './season.js'
+import { countyAverage, getSeasonAverage } from './averages.js'
 import snapshot from './keweenaw.json'
 
 const el = (id) => document.getElementById(id)
@@ -10,7 +11,7 @@ const sum = (values) => values.reduce((a, b) => a + b, 0)
 let county = snapshot
 let request
 
-function compareSeasons(report, total, format, position, complete) {
+function compareSeasons(report, total, format, position, complete, average) {
   const { checked, previousToDate } = report
   const date = new Date(checked + 'T12:00:00Z')
   if (date.getUTCMonth() === 1 && date.getUTCDate() === 29)
@@ -27,6 +28,24 @@ function compareSeasons(report, total, format, position, complete) {
   el('priorTotal').textContent = format(previousToDate) +
     (complete ? ' last winter' : ' through ' + cutoff)
   el('priorMark').style.bottom = position(previousToDate)
+  el('averageMark').hidden = !Number.isFinite(average)
+  el('averageTotal').hidden = !Number.isFinite(average)
+  if (!Number.isFinite(average)) {
+    el('averageGap').textContent = average === null
+      ? '20-year average unavailable' : 'Loading 20-year average…'
+    return
+  }
+  const difference = total - average
+  const amount = format(Math.abs(difference))
+  el('averageGap').textContent = amount === format(0)
+    ? 'On par with average'
+    : amount + (difference > 0 ? ' above average' : ' below average')
+  const through = new Date(checked + 'T12:00:00Z').toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', timeZone: 'UTC',
+  })
+  el('averageTotal').textContent = format(average) + ' · 20-year avg.' +
+    (complete ? ' per winter' : ' to ' + through)
+  el('averageMark').style.bottom = position(average)
 }
 
 function drawMonths(names, values, format) {
@@ -60,33 +79,42 @@ function render(report, metric, selected = 0) {
   const options = [report.monthly, report.previous, report.earlier || record]
   const year = report.year
   const factor = metric ? 2.54 : 1
-  const peak = Math.max(...options.map(sum)) * factor
-  const step = local
-    ? [1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 250, 500, 1000].find(n => n * 4 >= peak) || Math.ceil(peak / 4)
-    : metric ? 250 : 100
-  const steps = Math.max(4, Math.ceil(peak / step))
-  const position = (value) => (value * factor * 100) / (steps * step) + '%'
+  let average = local ? undefined : countyAverage(report.checked)
   const format = (inches) =>
     Number((inches * factor).toFixed(metric ? 1 : 2)) + (metric ? ' cm' : '″')
   const date = new Date(report.checked + 'T12:00:00Z').toLocaleDateString('en-US', {
     month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
   })
   const complete = !local && report.checked >= (year + 1) + '-06-01'
-  const ticks = el('gaugeTicks')
-  ticks.replaceChildren()
-  for (let i = 0; i <= steps; i++) {
-    const tick = document.createElement('span')
-    tick.textContent = i * step + (metric ? ' cm' : '″')
-    ticks.append(tick)
-  }
-  el('recordMark').hidden = local
-  if (!local) {
-    el('recordMark').style.bottom = position(sum(record))
-    el('recordValue').textContent = format(sum(record))
+  function drawScale() {
+    const peak = Math.max(...options.map(sum), average ?? 0) * factor
+    const step = local
+      ? [1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 250, 500, 1000].find(n => n * 4 >= peak) || Math.ceil(peak / 4)
+      : metric ? 250 : 100
+    const steps = Math.max(4, Math.ceil(peak / step))
+    const position = (value) => (value * factor * 100) / (steps * step) + '%'
+    const ticks = el('gaugeTicks')
+    ticks.replaceChildren()
+    for (let i = 0; i <= steps; i++) {
+      const tick = document.createElement('span')
+      tick.textContent = i * step + (metric ? ' cm' : '″')
+      ticks.append(tick)
+    }
+    el('recordMark').hidden = local
+    if (!local) {
+      el('recordMark').style.bottom = position(sum(record))
+      el('recordValue').textContent = format(sum(record))
+    }
+    const total = sum(options[selected])
+    el('snowFill').style.height = position(total)
+    el('gaugeComparison').hidden = el('priorMark').hidden = selected !== 0
+    if (selected === 0) compareSeasons(report, total, format, position, complete, average)
+    else el('averageMark').hidden = true
   }
 
   const seasons = el('seasons')
   function select(index) {
+    selected = index
     const values = options[index]
     const total = sum(values)
     const startYear = !local && index === 2 ? 1978 : year - index
@@ -99,9 +127,7 @@ function render(report, metric, selected = 0) {
     el('gaugeTotal').textContent = format(total)
     for (const [i, button] of Array.from(seasons.children).entries())
       button.setAttribute('aria-pressed', i === index)
-    el('snowFill').style.height = position(total)
-    el('gaugeComparison').hidden = el('priorMark').hidden = index !== 0
-    if (index === 0) compareSeasons(report, total, format, position, complete)
+    drawScale()
     drawMonths(names, values, format)
   }
 
@@ -113,6 +139,11 @@ function render(report, metric, selected = 0) {
     seasons.append(button)
   }
   select(selected)
+  // Update only the comparison and scale so late data preserves tab and month focus.
+  return (value) => {
+    average = value
+    drawScale()
+  }
 }
 
 export async function openGauge(metric, site, tz) {
@@ -147,9 +178,11 @@ export async function openGauge(metric, site, tz) {
     if (local) {
       const history = await getSeasons(site, tz, signal)
       if (signal.aborted || !dialog.open) return
-      render(history, metric)
+      const setAverage = render(history, metric)
       status.hidden = true
       display.hidden = el('seasons').hidden = false
+      const average = await getSeasonAverage(site, tz, history, signal).catch(() => null)
+      if (!signal.aborted && dialog.open) setAverage(average)
       return
     }
     const response = await fetch('/api/keweenaw', { signal })
