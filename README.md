@@ -20,9 +20,11 @@ The building button switches between the area view and a half-mile neighborhood.
 
 Run `npm test` for deterministic data tests. With the dev server running and Playwright Chromium installed, run `npm run test:browser` for a live-service smoke test. Set `CHROMIUM_PATH` to use an installed Chromium executable.
 
-## Later release
+## Keweenaw Snow Gauge
 
-A separate Keweenaw Snow Gauge view should show the local seasonal total at the roadside gauge on US-41 north of Mohawk. Verify a reporting source, season boundary and update schedule before implementing it. Keep that reading distinct from modeled neighborhood snowfall and current ground depth.
+Open the gauge below the map to compare the two seasons in the [county report](https://www.keweenawcountyonline.org/snowfall2.php) with the [1978–79 record](https://www.visitkeweenaw.com/blog/post/keweenaw-snow-gauge/). Tap or focus a month for fresh snowfall. Each chart scales to that winter’s peak month. The thermometer uses the same scale across seasons. The county measures new snow daily and moves the roadside marker in spring. These readings stay independent of the selected map location.
+
+On opening, the app requests `/api/keweenaw` from Vercel or the local Vite server. The function verifies October–May totals, omits future months and requests an hour of CDN caching. The displayed date is when the report was checked in Michigan. County publication can lag observations. A dated copy in `src/keweenaw.json` works offline and on static hosts without the function.
 
 ## Snow replay
 

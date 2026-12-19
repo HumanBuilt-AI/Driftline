@@ -154,6 +154,11 @@
           <i data-lucide="info"></i><span id="model">Model estimates</span>
         </button>
       </section>
+      <div class="gauge-launch">
+        <button class="glass" id="openGauge" aria-haspopup="dialog" aria-controls="gauge">
+          <i data-lucide="ruler"></i>Keweenaw Snow Gauge<i data-lucide="chevron-right"></i>
+        </button>
+      </div>
       <div class="widgets">
         <section class="panel hourly">
           <div class="heading">
@@ -225,6 +230,50 @@
         >
       </footer>
     </main>
+    <dialog id="gauge" aria-labelledby="gaugeTitle">
+      <button class="close circle" aria-label="Close"><i data-lucide="x"></i></button>
+      <h2 id="gaugeTitle">Keweenaw Snow Gauge</h2>
+      <div id="seasons" class="switch" role="group" aria-label="Snow season"></div>
+      <div class="gauge-display">
+        <div>
+          <div aria-live="polite" aria-atomic="true">
+            <div id="gaugeLabel"></div>
+            <div id="gaugeTotal"></div>
+            <div id="gaugeDate"></div>
+          </div>
+          <div class="gauge-chart-heading">
+            Monthly snowfall <span id="monthValue"></span>
+          </div>
+          <div id="gaugeMonths" role="group" aria-label="Fresh snow by month"></div>
+        </div>
+        <div class="snow-scale" aria-hidden="true">
+          <div class="snow-tube"><div id="snowFill"></div></div>
+          <div id="gaugeTicks"></div>
+          <div id="recordMark">Record</div>
+        </div>
+      </div>
+      <div class="gauge-method">
+        <h3>How the snow adds up</h3>
+        <p>
+          Each morning, a Keweenaw County Road Commission foreman measures fresh
+          snow at a fixed site on Gratiot Lake Road. The county adds each reading
+          to the season total. Snow can settle or melt without reducing that total.
+        </p>
+        <p>
+          Each spring, crews move the marker on US-41 north of Mohawk to show
+          the winter’s final total. The county record is <span id="recordValue"></span>
+          from 1978–79. The map estimates local snowfall and ground depth separately.
+        </p>
+        <div class="gauge-links">
+          <a href="https://www.keweenawcountyonline.org/snowfall2.php" target="_blank" rel="noopener">
+            County totals <i data-lucide="arrow-up-right"></i>
+          </a>
+          <a href="https://www.visitkeweenaw.com/blog/post/keweenaw-snow-gauge/" target="_blank" rel="noopener">
+            Visit Keweenaw <i data-lucide="arrow-up-right"></i>
+          </a>
+        </div>
+      </div>
+    </dialog>
     <dialog id="locations">
       <button class="close circle" aria-label="Close">
         <i data-lucide="x"></i>

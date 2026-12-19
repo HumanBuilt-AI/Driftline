@@ -1,0 +1,315 @@
+.gauge-launch {
+  position: relative;
+  height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  bottom: clamp(38px, 4.6vh, 55px);
+  pointer-events: none;
+}
+#openGauge {
+  pointer-events: auto;
+  padding: 0 16px;
+  height: 40px;
+  font-weight: 550;
+  font-size: 14px;
+}
+#openGauge svg:first-child {
+  color: #a5e1ff;
+}
+#openGauge svg:last-child {
+  width: 15px;
+  color: var(--muted);
+}
+#gauge {
+  width: min(620px, 94vw);
+  max-height: 92dvh;
+  overscroll-behavior: contain;
+  padding: 30px 34px 20px;
+  background:
+    radial-gradient(ellipse at 78% 18%, #305a9d66, transparent 55%),
+    linear-gradient(150deg, #182e58f7, #101624 69%);
+}
+#gauge h2 {
+  margin: 0 36px 20px 0;
+}
+#seasons {
+  width: fit-content;
+}
+#seasons button {
+  min-height: 34px;
+  padding-inline: 19px;
+}
+.gauge-display {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34%;
+  margin: 26px 0;
+  gap: 4%;
+}
+#gaugeLabel,
+.gauge-chart-heading {
+  font-weight: 530;
+  color: #deebff;
+}
+#gaugeTotal {
+  font-size: clamp(44px, 12vw, 77px);
+  font-weight: 450;
+  line-height: 1.14;
+  letter-spacing: -0.065em;
+  white-space: nowrap;
+}
+#gaugeDate {
+  font-size: 13px;
+  color: var(--muted);
+}
+.gauge-chart-heading {
+  margin: 28px 0 13px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 5px;
+}
+#monthValue {
+  font-size: 13px;
+  color: #acf0ff;
+}
+#gaugeMonths {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  height: 96px;
+  background: repeating-linear-gradient(to top, #c2dcff1a 0 1px, transparent 1px 50%) top / 100% calc(100% - 24px) no-repeat;
+}
+#gaugeMonths button {
+  min-width: 0;
+  position: relative;
+  align-items: end;
+  color: var(--muted);
+  font-size: 12px;
+}
+#gaugeMonths button::before,
+#gaugeMonths button::after {
+  content: '';
+  position: absolute;
+  bottom: 24px;
+  width: 45%;
+  height: calc(100% - 24px);
+  border-radius: 6px;
+  background: #b6cdff16;
+}
+#gaugeMonths button::after {
+  height: max(2px, calc((100% - 24px) * var(--amount, 0)));
+  background: linear-gradient(#a3dbff, #437fc1);
+}
+#gaugeMonths .highlight {
+  color: white;
+}
+#gaugeMonths .highlight::after {
+  background: linear-gradient(#edfdff, #5bc2ff);
+  box-shadow: 0 0 14px #43abff55;
+}
+#gaugeMonths button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+#gaugeMonths button:disabled::after {
+  display: none;
+}
+.snow-scale {
+  position: relative;
+  margin: 12px 0 26px;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  color: var(--muted);
+}
+.snow-tube {
+  position: absolute;
+  left: 40%;
+  width: 21px;
+  height: 100%;
+  border-radius: 20px;
+  background: linear-gradient(90deg, #c4e6ff33, #12244299 28%, #5792ce30 78%, #a3d3ff44);
+  box-shadow: inset 0 0 0 1px #c3e5ff70, 0 0 24px #4b9fff2e;
+}
+#snowFill {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(90deg, #418edf, #bcf4ff 40%, #69d6ff 73%, #458fd6);
+  box-shadow: 0 0 22px #48c4ff8a;
+  transition: height 0.55s ease;
+}
+#snowFill:before {
+  content: '';
+  position: absolute;
+  inset: -1px -5px auto;
+  height: 2px;
+  background: #e7fcff;
+  box-shadow: 0 0 8px #75ddff;
+}
+.snow-tube:after {
+  content: '';
+  position: absolute;
+  bottom: -26px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, white, #89deff 26%, #369af0 62%, #114586);
+  box-shadow: inset 0 0 0 1px #cdedff80, 0 0 22px #49adff85;
+}
+#gaugeTicks {
+  position: absolute;
+  inset: 0 0 0 calc(40% + 30px);
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: space-between;
+  background: repeating-linear-gradient(to bottom, #b8d8ff70 0 1px, transparent 1px 2.5%) left / 8px 100% no-repeat;
+}
+#gaugeTicks span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 0;
+  white-space: nowrap;
+}
+#gaugeTicks span:before {
+  content: '';
+  width: 18px;
+  height: 1px;
+  background: #d3eaffbb;
+}
+#recordMark {
+  position: absolute;
+  right: calc(60% + 5px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 0;
+  color: #bce9ff;
+}
+#recordMark:after {
+  content: '';
+  border: 5px solid transparent;
+  border-right: 0;
+  border-left: 7px solid;
+  margin-bottom: -5px;
+}
+.gauge-method {
+  border-top: 1px solid #dbe6ff2b;
+  padding-top: 20px;
+}
+.gauge-method h3 {
+  margin: 0;
+  font-size: 18px;
+  letter-spacing: -0.035em;
+}
+.gauge-method p {
+  margin: 8px 0 12px;
+  font-size: 14px;
+}
+.gauge-links {
+  display: flex;
+  gap: 22px;
+}
+.gauge-links a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #a5e1ff;
+  text-decoration: none;
+  min-height: 40px;
+  font-weight: 550;
+  font-size: 14px;
+}
+.gauge-links a:hover {
+  text-decoration: underline;
+}
+.gauge-links svg {
+  width: 15px;
+}
+@media (max-width: 860px) {
+  .gauge-launch {
+    height: auto;
+    bottom: auto;
+    margin: -6px 0 16px;
+  }
+  #openGauge {
+    height: 42px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 580px) {
+  #gauge {
+    padding: 23px 5vw 14px;
+  }
+  #gauge h2 {
+    font-size: clamp(18px, 5.5vw, 24px);
+  }
+  #gauge .close {
+    right: 12px;
+    top: 14px;
+  }
+  #seasons {
+    width: 100%;
+  }
+  #seasons button {
+    padding-inline: 0;
+    width: 33.33%;
+    font-size: 12px;
+  }
+  .gauge-display {
+    grid-template-columns: minmax(0, 1fr) 24%;
+    margin: 23px 0;
+  }
+  #gaugeTotal {
+    font-size: 12vw;
+  }
+  #gaugeDate,
+  #monthValue {
+    font-size: 11px;
+  }
+  .gauge-chart-heading {
+    flex-wrap: wrap;
+    font-size: 13px;
+    margin: 20px 0 8px;
+  }
+  #gaugeMonths button,
+  .snow-scale {
+    font-size: clamp(9px, 2.5vw, 11px);
+  }
+  #gaugeMonths {
+    height: 86px;
+  }
+  .snow-tube {
+    left: 8%;
+    width: 15px;
+  }
+  .snow-tube:after {
+    width: 24px;
+    height: 24px;
+    bottom: -19px;
+  }
+  #gaugeTicks {
+    left: calc(8% + 21px);
+    background-size: 5px 100%;
+  }
+  #gaugeTicks span {
+    gap: 4px;
+  }
+  #gaugeTicks span:before {
+    width: 9px;
+  }
+  #recordMark {
+    right: 96%;
+    font-size: 0;
+  }
+  .gauge-links {
+    gap: 12px;
+    justify-content: space-between;
+  }
+  .gauge-links a {
+    font-size: 13px;
+  }
+}

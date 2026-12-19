@@ -5,6 +5,8 @@ import {
   createElement,
   Navigation,
   ChevronDown,
+  ChevronRight,
+  Ruler,
   SlidersHorizontal,
   Clock3,
   Scan,
@@ -42,11 +44,14 @@ import { createTerrain } from './terrain.js'
 import { sky } from './sky.js'
 import { counter, createThreads } from './motion.js'
 import { replayControls } from './replay.js'
+import { openGauge } from './gauge.js'
 
 createIcons({
   icons: {
     Navigation,
     ChevronDown,
+    ChevronRight,
+    Ruler,
     SlidersHorizontal,
     Clock3,
     Scan,
@@ -584,6 +589,10 @@ el('motion').onchange = (e) => {
   if (model) renderConditions(model.rows[chosen], true)
 }
 el('settings').onclick = () => el('preferences').showModal()
+el('openGauge').onclick = () => {
+  replay.pause()
+  openGauge(metric)
+}
 el('details').onclick = el('about').onclick = () => el('info').showModal()
 document.querySelectorAll('dialog').forEach((d) => {
   d.querySelector('.close').onclick = () => d.close()
