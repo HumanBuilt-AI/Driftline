@@ -23,6 +23,8 @@ const fragmentShader = `
   varying float amount;
   uniform float light;
   uniform float scaleInches;
+  uniform vec2 pulseOrigin;
+  uniform float pulseTime;
   float grain(vec2 p){
     vec3 h=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
     h+=dot(h,h.yzx+33.33);
@@ -58,6 +60,19 @@ const fragmentShader = `
     color=mix(color,vec3(.025,.102,.215),layer.r);
     color+=vec3(.3,.68,1.)*layer.b*.65;
     color=mix(color,vec3(.72,.90,1.),layer.g*(.24+.43*region));
+    // Illuminate every third contour, keeping the relief and snow field fixed.
+    if(pulseTime < 1.){
+      float travel = distance(pos.xz,pulseOrigin) - pulseTime*(2.12-.44*pulseTime);
+      float crest = exp(-58.*travel*travel);
+      float wake = exp(-14.*(travel+.09)*(travel+.09));
+      float fade = (1.-smoothstep(.48,1.,pulseTime))*(1.-layer.r)
+                 * (1.-smoothstep(.97,1.16,r));
+      float ridge = line(pos.y*35.,1.45);
+      float glow = line(pos.y*35.,3.8);
+      color = mix(color,color*vec3(.32,.52,.72),fade*wake*.72);
+      color += vec3(.12,.58,.96)*fade*(glow*.41+edges*.19)*wake;
+      color = mix(color,vec3(.88,1.,1.),fade*crest*ridge);
+    }
     float theta=atan(pos.z,pos.x);
     float ring=(1.-smoothstep(0.,fwidth(r)*1.45,abs(r-1.)))*step(.36,fract(theta*28.648));
     color+=vec3(.66,.86,1.)*(ring*.96+(.16*(1.-smoothstep(0.,fwidth(r),abs(r-.5)))));
@@ -89,6 +104,8 @@ export function createTerrain(container, onSelect) {
     uniforms: {
       ...snow.uniforms,
       light: { value: 1 },
+      pulseOrigin: { value: new THREE.Vector2() },
+      pulseTime: { value: 1 },
       features: { value: null },
     },
   })
@@ -107,6 +124,16 @@ export function createTerrain(container, onSelect) {
     raf = 0
   let marks = [],
     buildings
+  const motion = document.getElementById('motion')
+  const { pulseOrigin, pulseTime } = material.uniforms
+  let pulseStart
+  function illuminate({ x, z }) {
+    if (!renderer || !motion.checked) return
+    pulseOrigin.value.set(x, z)
+    pulseStart = performance.now()
+    pulseTime.value = 0
+    schedule()
+  }
   function ground(x, z) {
     const col = Math.round((x / span + 0.5) * (N - 1)),
       row = Math.round((z / span + 0.5) * (N - 1))
@@ -133,6 +160,7 @@ export function createTerrain(container, onSelect) {
     render()
   }
   function updateTerrain(data) {
+    pulseTime.value = 1
     model = data
     const vals = data.field
     const sorted = Array.from(vals)
@@ -189,7 +217,10 @@ export function createTerrain(container, onSelect) {
         label.textContent = data.label(p.i)
         num.textContent = data.format(p.value)
         el.append(label, num)
-        el.addEventListener('click', () => onSelect(p.i))
+        el.addEventListener('click', () => {
+          illuminate(p)
+          onSelect(p.i)
+        })
         pins.append(el)
         return { ...p, el }
       }),
@@ -332,11 +363,22 @@ export function createTerrain(container, onSelect) {
       }
     }
   }
-  function schedule() {
+  // A stationary camera only needs a shader redraw during the pulse.
+  let viewChanged = false
+  function schedule(redrawView = true) {
+    if (redrawView) viewChanged = true
     if (!raf)
-      raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame((now) => {
         raf = 0
-        render()
+        const pulsing = pulseTime.value < 1
+        if (pulsing)
+          pulseTime.value = motion.checked
+            ? THREE.MathUtils.clamp((now - pulseStart) / 1550, 0, 1)
+            : 1
+        if (viewChanged) render()
+        else if (pulsing) renderer.render(scene, camera)
+        viewChanged = false
+        if (pulseTime.value < 1) schedule(false)
       })
   }
   const ray = new THREE.Raycaster()
@@ -360,8 +402,10 @@ export function createTerrain(container, onSelect) {
         camera,
       )
       const point = ray.intersectObject(mesh)[0]?.point
-      if (point && Math.hypot(point.x, point.z) <= 1) onSelect(-1, point)
-      else if (model.probe) onSelect(0)
+      if (point && Math.hypot(point.x, point.z) <= 1) {
+        illuminate(point)
+        onSelect(-1, point)
+      } else if (model.probe) onSelect(0)
     },
   )
   function reset() {
