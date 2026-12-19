@@ -9,6 +9,25 @@ const sum = (values) => values.reduce((a, b) => a + b, 0)
 let report = snapshot
 let request
 
+function compareSeasons(total, format, position, complete) {
+  const { checked, previousToDate } = report
+  const date = new Date(checked + 'T12:00:00Z')
+  if (date.getUTCMonth() === 1 && date.getUTCDate() === 29)
+    date.setUTCDate(28)
+  date.setUTCFullYear(date.getUTCFullYear() - 1)
+  const cutoff = date.toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
+  })
+  const gap = Number((total - previousToDate).toFixed(2))
+  const direction = gap > 0 ? 'ahead of' : 'behind'
+  el('gaugeGap').textContent = gap === 0
+    ? 'Even with last year'
+    : format(Math.abs(gap)) + ' ' + direction + ' last year'
+  el('priorTotal').textContent = format(previousToDate) +
+    (complete ? ' last winter' : ' through ' + cutoff)
+  el('priorMark').style.bottom = position(previousToDate)
+}
+
 function drawMonths(values, format) {
   const max = Math.max(1, ...values)
   const chart = el('gaugeMonths')
@@ -71,6 +90,8 @@ export async function openGauge(metric) {
     const position = (value) => (value * factor * 100) / (steps * step) + '%'
     el('snowFill').style.height = position(total)
     el('recordMark').style.bottom = position(sum(record))
+    el('gaugeComparison').hidden = el('priorMark').hidden = index !== 0
+    if (index === 0) compareSeasons(total, format, position, complete)
     const ticks = el('gaugeTicks')
     ticks.replaceChildren()
     for (let i = 0; i <= steps; i++) {
@@ -99,6 +120,8 @@ export async function openGauge(metric) {
     if (
       !(latest.checked >= report.checked) ||
       !Number.isInteger(latest.year) ||
+      !Number.isFinite(latest.previousToDate) ||
+      latest.previousToDate < 0 ||
       !Array.isArray(latest.monthly) ||
       !Array.isArray(latest.previous) ||
       latest.monthly.length < 1 ||

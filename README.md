@@ -22,9 +22,9 @@ Run `npm test` for deterministic data tests. With the dev server running and Pla
 
 ## Keweenaw Snow Gauge
 
-Open the gauge below the map to compare the two seasons in the [county report](https://www.keweenawcountyonline.org/snowfall2.php) with the [1978–79 record](https://www.visitkeweenaw.com/blog/post/keweenaw-snow-gauge/). Tap or focus a month for fresh snowfall. Each chart scales to that winter’s peak month. The thermometer uses the same scale across seasons. The county measures new snow daily and moves the roadside marker in spring. These readings stay independent of the selected map location.
+Open the gauge below the map to compare the two seasons in the [county report](https://www.keweenawcountyonline.org/snowfall-full.php) with the [1978–79 record](https://www.visitkeweenaw.com/blog/post/keweenaw-snow-gauge/). Tap or focus a month for fresh snowfall. Each chart scales to that winter’s peak month. The thermometer uses the same scale across seasons. The county measures new snow daily and moves the roadside marker in spring. These readings stay independent of the selected map location.
 
-On opening, the app requests `/api/keweenaw` from Vercel or the local Vite server. The function verifies October–May totals, omits future months and requests an hour of CDN caching. The displayed date is when the report was checked in Michigan. County publication can lag observations. A dated copy in `src/keweenaw.json` works offline and on static hosts without the function.
+On opening, the app requests `/api/keweenaw` from Vercel or the local Vite server. The function verifies October–May totals and requests an hour of CDN caching. Both winters use the county’s running totals for the same calendar date, excluding later entries. February 29 uses February 28 of the prior year. From June through September the gauge compares completed winters. The displayed date is when the report was checked in Michigan. County publication can lag observations. A dated copy in `src/keweenaw.json` works offline and on static hosts without the function.
 
 ## Snow replay
 

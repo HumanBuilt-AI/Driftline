@@ -62,6 +62,43 @@
   font-size: 13px;
   color: var(--muted);
 }
+#gaugeComparison {
+  margin-top: 15px;
+  display: grid;
+  gap: 2px;
+  font-size: 13px;
+  color: #d1dcee;
+}
+#gaugeGap {
+  font-size: 16px;
+  color: white;
+  font-weight: 560;
+}
+#priorTotal::before,
+#priorMark::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  transform: rotate(45deg);
+  background: #ffc980;
+}
+#priorTotal::before {
+  margin: 0 8px 1px 1px;
+}
+#priorMark {
+  position: absolute;
+  left: -10px;
+  right: -4px;
+  border-top: 2px dashed #ffc980;
+  transform: translateY(50%);
+  z-index: 1;
+}
+#priorMark::before {
+  position: absolute;
+  left: -3px;
+  top: -4.5px;
+}
 .gauge-chart-heading {
   margin: 28px 0 13px;
   display: flex;
@@ -269,6 +306,13 @@
   #gaugeDate,
   #monthValue {
     font-size: 11px;
+  }
+  #gaugeComparison {
+    margin-top: 12px;
+    font-size: 12px;
+  }
+  #gaugeGap {
+    font-size: 15px;
   }
   .gauge-chart-heading {
     flex-wrap: wrap;

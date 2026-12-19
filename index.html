@@ -240,6 +240,10 @@
             <div id="gaugeLabel"></div>
             <div id="gaugeTotal"></div>
             <div id="gaugeDate"></div>
+            <div id="gaugeComparison" hidden>
+              <strong id="gaugeGap"></strong>
+              <span id="priorTotal"></span>
+            </div>
           </div>
           <div class="gauge-chart-heading">
             Monthly snowfall <span id="monthValue"></span>
@@ -247,7 +251,10 @@
           <div id="gaugeMonths" role="group" aria-label="Fresh snow by month"></div>
         </div>
         <div class="snow-scale" aria-hidden="true">
-          <div class="snow-tube"><div id="snowFill"></div></div>
+          <div class="snow-tube">
+            <div id="snowFill"></div>
+            <div id="priorMark" hidden></div>
+          </div>
           <div id="gaugeTicks"></div>
           <div id="recordMark">Record</div>
         </div>
@@ -265,7 +272,7 @@
           from 1978–79. The map estimates local snowfall and ground depth separately.
         </p>
         <div class="gauge-links">
-          <a href="https://www.keweenawcountyonline.org/snowfall2.php" target="_blank" rel="noopener">
+          <a href="https://www.keweenawcountyonline.org/snowfall-full.php" target="_blank" rel="noopener">
             County totals <i data-lucide="arrow-up-right"></i>
           </a>
           <a href="https://www.visitkeweenaw.com/blog/post/keweenaw-snow-gauge/" target="_blank" rel="noopener">
