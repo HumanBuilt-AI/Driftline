@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { averageThrough, countyAverage } from '../src/averages.js'
+import { averageSeries, countyAverage, seasonDates } from '../src/averages.js'
+
+const averageThrough = (data, report) => averageSeries(data, report).at(-1)
 
 function history(start, end, amounts) {
   const time = []
@@ -46,4 +48,21 @@ test('Southern comparison starts in January and accepts real zeroes only', () =>
   data.daily.snowfall_sum[0] = 0
   data.daily.time.pop()
   assert.throws(() => averageThrough(data, report), /Incomplete/)
+})
+
+test('The average line includes each winter’s leap-day snowfall starting in March', () => {
+  const report = { year: 2026, startMonth: 0, checked: '2026-03-02' }
+  const data = history('2006-01-01', '2025-03-02', {
+    '2006-01-01': 50.8, '2008-02-29': 50.8, '2025-03-02': 50.8,
+  })
+  const values = averageSeries(data, report)
+  assert.equal(values.length, 61)
+  assert.deepEqual(values.slice(-3).map(v => Math.round(v)), [1, 2, 3])
+})
+
+test('County dates use the October start and stop at May even in summer', () => {
+  const dates = seasonDates({ year: 2027, checked: '2028-09-01' })
+  assert.equal(dates[0], '2027-10-01')
+  assert.ok(dates.includes('2028-02-29'))
+  assert.equal(dates.at(-1), '2028-05-31')
 })

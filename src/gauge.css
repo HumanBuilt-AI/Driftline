@@ -401,3 +401,166 @@
 .tracker #gaugeMonths button::after {
   width: 55%;
 }
+
+.gauge-display[hidden] ~ .monthly-snow {
+  display: none;
+}
+.monthly-snow {
+  margin-bottom: 24px;
+}
+.gauge-display {
+  min-height: 160px;
+}
+#seasonTrend {
+  border-top: 1px solid #dbe6ff2b;
+  padding: 19px 0 26px;
+  font-variant-numeric: tabular-nums;
+}
+#seasonTrend .gauge-chart-heading {
+  margin: 0 0 12px;
+}
+#trendDate {
+  color: #acf0ff;
+  font-size: 13px;
+}
+.this-season {
+  color: #8adfff;
+}
+.last-season {
+  color: #ffc980;
+}
+.season-mean {
+  color: #87f1ce;
+}
+.trend-key {
+  display: flex;
+  justify-content: space-between;
+  font-size: clamp(11px, 3.15vw, 13px);
+}
+.trend-key span::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  vertical-align: middle;
+  margin-right: 5px;
+  border-top: 2px solid;
+}
+.trend-key .last-season::before {
+  border-top-style: dashed;
+}
+.trend-key .season-mean::before {
+  border-top-style: dotted;
+}
+.trend-key b {
+  display: block;
+  font-weight: 550;
+  font-size: clamp(14px, 4vw, 18px);
+  color: white;
+}
+.trend-plot {
+  position: relative;
+  margin: 22px 15px 0 52px;
+  height: clamp(120px, 17vh, 165px);
+  font-size: 11px;
+  color: var(--muted);
+}
+.trend-plot svg,
+#trendScale,
+#trendDay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.trend-plot svg {
+  overflow: visible;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.trend-plot path {
+  stroke: currentColor;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.trend-plot path.last-season {
+  stroke-dasharray: 5 4;
+}
+.trend-plot path.season-mean {
+  stroke-dasharray: 1 4;
+}
+.trend-plot path.this-season {
+  stroke-width: 2.75;
+}
+#trendScale,
+#trendDates {
+  display: flex;
+  justify-content: space-between;
+}
+#trendScale {
+  flex-direction: column;
+}
+#trendScale span {
+  text-align: right;
+  line-height: 0;
+  width: 44px;
+  margin-left: -52px;
+  white-space: nowrap;
+}
+#trendScale span::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid #c2dcff24;
+}
+#trendDates {
+  position: absolute;
+  inset: calc(100% + 10px) 0 auto;
+}
+#trendDates span {
+  display: flex;
+  justify-content: center;
+  width: 0;
+  white-space: nowrap;
+}
+#trendCursor {
+  position: absolute;
+  height: 100%;
+  border-left: 1px solid #dbe6ff52;
+}
+#trendCursor i {
+  position: absolute;
+  left: -1px;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid #101624;
+  background: currentColor;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+#trendCursor .last-season {
+  border-radius: 1px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+#trendDay {
+  cursor: ew-resize;
+  margin: 0;
+  appearance: none;
+  opacity: 0;
+  touch-action: pan-y;
+}
+#trendDay::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 1px;
+}
+#trendDay::-moz-range-thumb {
+  width: 1px;
+  height: 1px;
+  border: 0;
+}
+.trend-plot:has(:focus-visible) {
+  outline: 2px solid #94daff;
+  outline-offset: 6px;
+}

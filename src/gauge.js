@@ -1,6 +1,7 @@
 import './gauge.css'
 import { getSeasons, inUpperPeninsula } from './season.js'
-import { countyAverage, getSeasonAverage } from './averages.js'
+import { drawTrend } from './trend.js'
+import { countyAverage, getSeasonAverage, seasonDates } from './averages.js'
 import snapshot from './keweenaw.json'
 
 const el = (id) => document.getElementById(id)
@@ -79,7 +80,8 @@ function render(report, metric, selected = 0) {
   const options = [report.monthly, report.previous, report.earlier || record]
   const year = report.year
   const factor = metric ? 2.54 : 1
-  let average = local ? undefined : countyAverage(report.checked)
+  const dates = seasonDates(report)
+  let averages = local ? undefined : dates.map(countyAverage)
   const format = (inches) =>
     Number((inches * factor).toFixed(metric ? 1 : 2)) + (metric ? ' cm' : '″')
   const date = new Date(report.checked + 'T12:00:00Z').toLocaleDateString('en-US', {
@@ -87,6 +89,7 @@ function render(report, metric, selected = 0) {
   })
   const complete = !local && report.checked >= (year + 1) + '-06-01'
   function drawScale() {
+    const average = averages ? averages.at(-1) : averages
     const peak = Math.max(...options.map(sum), average ?? 0) * factor
     const step = local
       ? [1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 250, 500, 1000].find(n => n * 4 >= peak) || Math.ceil(peak / 4)
@@ -105,7 +108,7 @@ function render(report, metric, selected = 0) {
       el('recordMark').style.bottom = position(sum(record))
       el('recordValue').textContent = format(sum(record))
     }
-    const total = sum(options[selected])
+    const total = selected ? sum(options[selected]) : report.current.at(-1)
     el('snowFill').style.height = position(total)
     el('gaugeComparison').hidden = el('priorMark').hidden = selected !== 0
     if (selected === 0) compareSeasons(report, total, format, position, complete, average)
@@ -116,7 +119,7 @@ function render(report, metric, selected = 0) {
   function select(index) {
     selected = index
     const values = options[index]
-    const total = sum(values)
+    const total = index ? sum(values) : report.current.at(-1)
     const startYear = !local && index === 2 ? 1978 : year - index
     el('gaugeLabel').textContent = local ? 'Estimated snowfall'
       : index === 2 ? 'Record snowfall'
@@ -127,6 +130,7 @@ function render(report, metric, selected = 0) {
     el('gaugeTotal').textContent = format(total)
     for (const [i, button] of Array.from(seasons.children).entries())
       button.setAttribute('aria-pressed', i === index)
+    el('seasonTrend').hidden = index !== 0
     drawScale()
     drawMonths(names, values, format)
   }
@@ -138,10 +142,12 @@ function render(report, metric, selected = 0) {
     button.onclick = () => select(i)
     seasons.append(button)
   }
+  drawTrend(dates, report, averages, factor, format)
   select(selected)
-  // Update only the comparison and scale so late data preserves tab and month focus.
+  // Preserve the selected date, season tab and month focus when the archive arrives.
   return (value) => {
-    average = value
+    averages = value
+    drawTrend(dates, report, averages, factor, format, el('trendDay').valueAsNumber)
     drawScale()
   }
 }
@@ -155,7 +161,7 @@ export async function openGauge(metric, site, tz) {
   el('gaugeTitle').textContent = local ? 'Season Tracker' : 'Keweenaw Snow Gauge'
   el('countyMethod').hidden = local
   el('trackerMethod').hidden = el('seasonLocation').hidden = status.hidden = !local
-  display.hidden = el('seasons').hidden = local
+  display.hidden = el('seasons').hidden = el('seasonTrend').hidden = local
   if (local) {
     el('seasonLocation').textContent = [site.name, site.region].filter(Boolean).join(', ')
     el('seasonPeriod').textContent = 'The season runs from ' +
@@ -199,6 +205,10 @@ export async function openGauge(metric, site, tz) {
       latest.monthly.length < 1 ||
       latest.monthly.length > 8 ||
       latest.previous.length !== 8 ||
+      ![latest.current, latest.prior].every(values => Array.isArray(values) &&
+        values.length === seasonDates(latest).length && values.every(Number.isFinite)) ||
+      latest.prior.at(-1) !== latest.previousToDate ||
+      latest.current.at(-1) !== Number(sum(latest.monthly).toFixed(2)) ||
       ![...latest.monthly, ...latest.previous].every(Number.isFinite) ||
       JSON.stringify(latest) === JSON.stringify(county)
     ) return

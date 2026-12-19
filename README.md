@@ -28,13 +28,13 @@ Elsewhere, opening Season Tracker requests daily snowfall in centimeters from th
 
 ## Keweenaw Snow Gauge
 
-Open the gauge below the map to compare the two seasons in the [county report](https://www.keweenawcountyonline.org/snowfall-full.php) with the [1978–79 record](https://www.visitkeweenaw.com/blog/post/keweenaw-snow-gauge/). Tap or focus a month for fresh snowfall. Each chart scales to that winter’s peak month. The thermometer uses the same scale across seasons. The county measures new snow daily and moves the roadside marker in spring. These readings stay independent of the selected map location.
+Open the gauge below the map to compare the two seasons in the [county report](https://www.keweenawcountyonline.org/snowfall-full.php) with the [1978–79 record](https://www.visitkeweenaw.com/blog/post/keweenaw-snow-gauge/). Tap or focus a month for fresh snowfall. Each monthly chart scales to that winter’s peak month. The thermometer uses the same scale across seasons. The county measures new snow daily and moves the roadside marker in spring. These readings stay independent of the selected map location.
 
 On opening, the app requests `/api/keweenaw` from Vercel or the local Vite server. The function verifies October–May totals and requests an hour of CDN caching. Both winters use the county’s running totals for the same calendar date, excluding later entries. February 29 uses February 28 of the prior year. From June through September the gauge compares completed winters. The displayed date is when the report was checked in Michigan. County publication can lag observations. A dated copy in `src/keweenaw.json` works offline and on static hosts without the function.
 
 ## Historical averages
 
-On the current season tab, the mint circle shows the mean cumulative snowfall through the date displayed. The amber diamond marks last year. Each season has equal weight. On February 29, non-leap years contribute their totals through February 28.
+On the current season tab, the mint circle shows the mean cumulative snowfall through the date displayed. The amber diamond marks last year. The cumulative graph compares daily running totals from the season start through the latest reported date. Hover, tap, drag or use the arrow keys to inspect earlier days. The three lines use the same data as the totals above and require no additional requests. Each season has equal weight. On February 29, non-leap years contribute their totals through February 28.
 
 - The county gauge uses the 20 winters from 2006–07 through 2025–26. Run `node scripts/build-average.js` to regenerate `src/keweenaw-average.json` from the county’s paired calendars. The script checks each day against both running totals and each final season total before writing.
 - Season Tracker requests the preceding 20 seasons of ERA5 snowfall at the map center from [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api). ERA5 has a coarser grid than some recent estimates. The app keeps up to eight averages in memory. Missing days within any comparison period make the average unavailable while the recent seasons remain usable.

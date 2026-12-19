@@ -25,20 +25,32 @@ function windows({ year, startMonth, checked }) {
   })
 }
 
-export function averageThrough(data, report) {
+export function seasonDates({ year, startMonth = 9, checked }) {
+  const start = Date.UTC(year, startMonth, 1)
+  const end = startMonth === 9 ? Math.min(Date.parse(checked), Date.UTC(year + 1, 4, 31)) : Date.parse(checked)
+  return Array.from({ length: (end - start) / dayMs + 1 }, (_, i) => iso(start + i * dayMs))
+}
+
+export function averageSeries(data, report) {
   const { time, snowfall_sum: snow } = data.daily
   if (data.daily_units.snowfall_sum !== 'cm') throw Error('Unexpected archive units')
   const periods = windows(report)
-  let total = 0
+  const sums = new Map()
+  const add = (key, total) => sums.set(key, (sums.get(key) || 0) + total)
   for (const { from, to } of periods) {
+    let total = 0
     for (let t = from; t <= to; t += dayMs) {
       const i = (t - periods[0].from) / dayMs
       if (time[i] !== iso(t) || !Number.isFinite(snow[i]) || snow[i] < 0)
         throw Error('Incomplete historical snowfall')
       total += snow[i]
+      const key = time[i].slice(5)
+      add(key, total)
+      // Keep the cumulative sum aligned by calendar date across leap years.
+      if (key === '02-28' && iso(t + dayMs).endsWith('03-01')) add('02-29', total)
     }
   }
-  return total / years / 2.54
+  return seasonDates(report).map(date => sums.get(date.slice(5)) / years / 2.54)
 }
 
 // Keep a small in-memory cache. Never persist location history.
@@ -60,7 +72,7 @@ export async function getSeasonAverage(site, tz, report, signal) {
     signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
   })
   if (!response.ok) throw Error('Archive unavailable')
-  const average = averageThrough(await response.json(), report)
+  const average = averageSeries(await response.json(), report)
   signal.throwIfAborted()
   if (averages.size >= 8) averages.delete(averages.keys().next().value)
   averages.set(key, average)

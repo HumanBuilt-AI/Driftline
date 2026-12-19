@@ -8,9 +8,13 @@ function season(start, amounts, daily = {}) {
   const rows = names.map((name, i) => {
     const label = name + ' ' + (i < 3 ? start : start + 1)
     const value = amounts[i] || 0
-    const days = Object.entries(daily[name] || { 1: value }).map(([day, month]) =>
-      `<tr><td>${day}</td><td>0</td><td>${month}</td><td>${total + month}</td><td>8</td></tr>`,
-    )
+    const length = new Date(Date.UTC(start, 10 + i, 0)).getUTCDate()
+    let month = 0
+    const days = Array.from({ length }, (_, j) => {
+      const day = j + 1
+      month = daily[name] ? daily[name][day] ?? month : value
+      return `<tr><td>${day}</td><td>0</td><td>${month}</td><td>${total + month}</td><td>8</td></tr>`
+    })
     total += value
     return `<table><caption>${label}</caption>${days.join('')}</table>
       <p>${label} Snowfall Total: <b>${value} inches</b></p>`
@@ -55,5 +59,17 @@ test('Outdated, incomplete, or inconsistent reports never replace the snapshot',
   assert.throws(() => parseCounty(html.replace('November 2026 Snowfall', ''), '2026-12-19'))
   assert.throws(() => parseCounty(html.replace('Season Total: <b>17.75', 'Season Total: <b>18'), '2026-12-19'))
   assert.throws(() => parseCounty(html.replace('67.75', '68'), '2026-12-19'))
-  assert.throws(() => parseCounty(html, '2026-11-30'))
+  assert.throws(() => parseCounty(html.replace('<td>30</td>', ''), '2026-11-30'))
+})
+
+test('The county lines end on the report date and carry leap snow into March', () => {
+  const winters = season(2028, [0, 0, 0, 0, 1, 1]) +
+    season(2027, [0, 0, 0, 0, 3, 5], { February: { 28: 1, 29: 3 } })
+  const { current, prior } = parseCounty(winters, '2029-03-01')
+  assert.equal(current.length, 152)
+  assert.deepEqual(current.slice(-2), [1, 2])
+  assert.deepEqual(prior.slice(-2), [1, 8])
+  const first = parseCounty(html, '2026-10-01')
+  assert.deepEqual(first.current, [0])
+  assert.deepEqual(first.prior, [0])
 })

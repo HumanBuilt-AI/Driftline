@@ -258,10 +258,6 @@
               <span id="priorTotal"></span>
             </div>
           </div>
-          <div class="gauge-chart-heading">
-            Monthly snowfall <span id="monthValue"></span>
-          </div>
-          <div id="gaugeMonths" role="group" aria-label="Fresh snow by month"></div>
         </div>
         <div class="snow-scale" aria-hidden="true">
           <div class="snow-tube">
@@ -272,6 +268,38 @@
           <div id="gaugeTicks"></div>
           <div id="recordMark">Record</div>
         </div>
+      </div>
+      <section id="seasonTrend" aria-labelledby="trendTitle" hidden>
+        <div class="gauge-chart-heading">
+          <span id="trendTitle">Cumulative snowfall</span>
+          <span id="trendDate"></span>
+        </div>
+        <div class="trend-key">
+          <span class="this-season">This season <b></b></span>
+          <span class="last-season">Last year <b></b></span>
+          <span class="season-mean">20-year avg. <b></b></span>
+        </div>
+        <div class="trend-plot">
+          <div id="trendScale" aria-hidden="true"></div>
+          <svg viewBox="0 0 1000 160" preserveAspectRatio="none" aria-hidden="true">
+            <path class="season-mean" />
+            <path class="last-season" />
+            <path class="this-season" />
+          </svg>
+          <div id="trendCursor" aria-hidden="true">
+            <i class="season-mean"></i>
+            <i class="last-season"></i>
+            <i class="this-season"></i>
+          </div>
+          <input id="trendDay" type="range" min="0" aria-label="Compare cumulative snowfall by date">
+          <div id="trendDates" aria-hidden="true"></div>
+        </div>
+      </section>
+      <div class="monthly-snow">
+        <div class="gauge-chart-heading">
+          Monthly snowfall <span id="monthValue"></span>
+        </div>
+        <div id="gaugeMonths" role="group" aria-label="Fresh snow by month"></div>
       </div>
       <div class="gauge-method" id="trackerMethod" hidden>
         <h3>How the season adds up</h3>

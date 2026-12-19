@@ -3,19 +3,23 @@ const months = ['October', 'November', 'December', 'January', 'February', 'March
 
 // Read the county's Mo. and Yr. columns. The monthly headline can include
 // future-dated snow, and the last column measures ground depth.
-function runningTotal(table, day, completed) {
+function runningTotals(table, cutoff, completed) {
+  const series = []
   const rows = table.split(/<\/tr\s*>/i)
   for (const row of rows) {
     const cells = [...row.matchAll(/<td\b[^>]*>\s*([^<]*?)\s*<\/td>/gi)]
       .map((match) => match[1])
-    if (Number(cells[0]) !== day) continue
+    if (!cells.length || cells[0] === '-') continue
+    if (Number(cells[0]) !== series.length + 1) throw Error('Missing county day')
     const [, , month, season] = cells
     if (
       !/^\d+(\.\d+)?$/.test(month) ||
       !/^\d+(\.\d+)?$/.test(season) ||
+      Number(season) < (series.at(-1) ?? completed) ||
       Number((completed + Number(month)).toFixed(2)) !== Number(season)
     ) throw Error('County running totals disagree')
-    return { month: Number(month), season: Number(season) }
+    series.push(Number(season))
+    if (series.length === cutoff) return { month: Number(month), series }
   }
   throw Error('Missing county running total')
 }
@@ -43,25 +47,32 @@ export function parseCounty(html, checked) {
   }
   const monthly = season(0).slice(0, elapsed)
   const previous = season(1)
-  const result = { checked, year, monthly, previous }
-  if (month >= 6 && month <= 9) {
-    return { ...result, previousToDate: Number(totals[1][1]) }
-  }
-
   const tables = html.split(/<caption\b[^>]*>/i).slice(1)
-  const i = elapsed - 1
-  function through(values, offset) {
-    const y = calendarYear - offset
-    const table = tables[i + offset * 8]?.split(/<\/table>/i)[0]
-    if (table?.split('<')[0].trim() !== months[i] + ' ' + y)
-      throw Error('Unexpected county calendar')
-    // February 29 compares to February 28 in the preceding winter.
-    const cutoff = Math.min(day, new Date(Date.UTC(y, month, 0)).getUTCDate())
-    const completed = values.slice(0, i).reduce((a, b) => a + b, 0)
-    return runningTotal(table, cutoff, completed)
+  const current = []
+  const prior = []
+  let previousTotal = 0
+  for (let i = 0; i < elapsed; i++) {
+    const y = year + Number(i >= 3)
+    const m = (9 + i) % 12 + 1
+    function through(offset, completed) {
+      const table = tables[i + offset * 8]?.split(/<\/table>/i)[0]
+      if (table?.split('<')[0].trim() !== months[i] + ' ' + (y - offset))
+        throw Error('Unexpected county calendar')
+      const length = new Date(Date.UTC(y - offset, m, 0)).getUTCDate()
+      // Include last winter's leap day in March totals even if this February ends on the 28th.
+      const count = m === month ? Math.min(day, length) : length
+      return runningTotals(table, count, completed)
+    }
+    const now = through(0, current.at(-1) ?? 0)
+    const then = through(1, previousTotal)
+    previousTotal = then.series.at(-1)
+    if (m !== month && (monthly[i] !== now.month || previous[i] !== then.month))
+      throw Error('County monthly totals disagree')
+    monthly[i] = now.month
+    current.push(...now.series)
+    for (let d = 0; d < now.series.length; d++) prior.push(then.series[d] ?? then.series.at(-1))
   }
-  monthly[i] = through(monthly, 0).month
-  return { ...result, previousToDate: through(previous, 1).season }
+  return { checked, year, monthly, previous, previousToDate: prior.at(-1), current, prior }
 }
 
 export async function getCountyReport() {

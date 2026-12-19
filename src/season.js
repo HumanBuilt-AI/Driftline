@@ -43,13 +43,11 @@ export function summarizeSeasons(data, { year, startMonth, start, end }) {
       endTime < Date.UTC(year, startMonth, 1))
     throw Error('Recent snow history is unavailable')
 
-  const prior = new Date(endTime)
-  if (prior.getUTCMonth() === 1 && prior.getUTCDate() === 29)
-    prior.setUTCDate(28)
-  prior.setUTCFullYear(prior.getUTCFullYear() - 1)
-  const cutoff = iso(prior)
   const seasons = [[], [], []]
-  let previousToDate = 0
+  const current = []
+  const prior = []
+  const lastWinter = new Map()
+  let running = 0
   const first = Date.parse(start)
   for (let i = 0; i <= last; i++) {
     const date = new Date(first + i * day)
@@ -60,10 +58,17 @@ export function summarizeSeasons(data, { year, startMonth, start, end }) {
     const month = (date.getUTCMonth() + 12 - startMonth) % 12
     const inches = snow[i] / 2.54
     season[month] = (season[month] || 0) + inches
-    if (season === seasons[1] && time[i] <= cutoff) previousToDate += inches
+    if (month === 0 && date.getUTCDate() === 1) running = 0
+    running += inches
+    const key = time[i].slice(5)
+    if (season === seasons[1]) lastWinter.set(key, running)
+    if (season === seasons[0]) {
+      current.push(running)
+      prior.push(lastWinter.get(key === '02-29' ? '02-28' : key))
+    }
   }
   const [monthly, previous, earlier] = seasons
-  return { year, checked, startMonth, monthly, previous, earlier, previousToDate }
+  return { year, checked, startMonth, monthly, previous, earlier, current, prior, previousToDate: prior.at(-1) }
 }
 
 let recent

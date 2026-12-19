@@ -1,0 +1,87 @@
+const el = (id) => document.getElementById(id)
+const label = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+
+// Four even intervals, in the user's display units.
+function chartMax(peak) {
+  if (!peak) return 1
+  const unit = 10 ** Math.floor(Math.log10(peak / 4))
+  const step = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(n => n * unit * 4 >= peak)
+  return step * unit * 4
+}
+
+export function drawTrend(dates, report, average, factor, format, index = dates.length - 1) {
+  const chart = el('seasonTrend')
+  const slider = el('trendDay')
+  const last = dates.length - 1
+  const series = [
+    ['this-season', report.current],
+    ['last-season', report.prior],
+    ['season-mean', average],
+  ].map(([key, values]) => ({
+    values,
+    key: chart.querySelector('.trend-key .' + key),
+    line: chart.querySelector('path.' + key),
+    dot: chart.querySelector('i.' + key),
+  }))
+  const peak = Math.max(...series.map(s => s.values?.at(-1) ?? 0)) * factor
+  const max = Math.max(factor === 1 ? 0.04 : 0.4, chartMax(peak))
+  const x = (i) => last ? i / last : 0
+  const y = (amount) => 1 - amount * factor / max
+  for (const { values, line, dot, key } of series) {
+    dot.hidden = !values
+    key.querySelector('b').textContent = values === null ? 'Unavailable' : '…'
+    if (!values) {
+      line.removeAttribute('d')
+      continue
+    }
+    line.setAttribute('d', values.map((v, i) =>
+      (i ? 'L' : 'M') + (x(i) * 1000).toFixed(2) + ' ' + (y(v) * 160).toFixed(2)
+    ).join(''))
+  }
+
+  const tick = (text) => {
+    const span = document.createElement('span')
+    span.textContent = text
+    return span
+  }
+  el('trendScale').replaceChildren(...[4, 3, 2, 1, 0].map(i => tick(format(max * i / 4 / factor))))
+  const dateLabel = i => label.format(new Date(dates[i]))
+  const intervals = Math.min(4, last)
+  el('trendDates').replaceChildren(...Array.from({ length: intervals + 1 },
+    (_, i) => tick(dateLabel(Math.round(last * i / (intervals || 1))))))
+
+  function show(i) {
+    const date = dateLabel(i)
+    el('trendDate').textContent = date
+    el('trendCursor').style.left = x(i) * 100 + '%'
+    const summary = [date]
+    for (const { values, key, dot } of series) {
+      if (!values) continue
+      const value = values[i]
+      dot.style.top = y(value) * 100 + '%'
+      key.querySelector('b').textContent = format(value)
+      summary.push(key.textContent)
+    }
+    slider.value = i
+    slider.setAttribute('aria-valuetext', summary.join(', '))
+  }
+  slider.max = last
+  slider.disabled = !last
+  let hovering = false
+  slider.oninput = () => {
+    hovering = false
+    show(slider.valueAsNumber)
+  }
+  slider.onpointermove = (event) => {
+    if (event.pointerType !== 'mouse' || event.buttons) return
+    hovering = true
+    const rect = slider.getBoundingClientRect()
+    const ratio = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width))
+    show(Math.round(last * ratio))
+  }
+  slider.onpointerleave = (event) => {
+    if (event.pointerType === 'mouse' && hovering) show(last)
+    hovering = false
+  }
+  show(index)
+}
