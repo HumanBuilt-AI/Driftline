@@ -25,6 +25,7 @@ import {
   Moon,
   CloudSun,
   CloudMoon,
+  Snowflake,
   CloudFog,
   CloudLightning,
 } from 'lucide'
@@ -46,10 +47,12 @@ import { animateWeatherIcon, counter, createThreads } from './motion.js'
 import { replayControls } from './replay.js'
 import { openGauge } from './gauge.js'
 import { inUpperPeninsula } from './season.js'
+import './globe.css'
 
 createIcons({
   icons: {
     Navigation,
+    Snowflake,
     ChevronDown,
     ChevronRight,
     Ruler,
@@ -150,6 +153,7 @@ async function snapshot() {
   }
 }
 function display(data, location, distance, layers) {
+  if (distance === 0.5) data.layers = layers
   el('features').textContent = 'Loading geographic details…'
   layers.then((result) => {
     if (model !== data) return
@@ -600,6 +604,59 @@ el('motion').onchange = (e) => {
   if (model) renderConditions(model.rows[chosen], true)
 }
 el('settings').onclick = () => el('preferences').showModal()
+const globe = el('globe')
+let globeSession
+async function showGlobe(retry = false) {
+  replay.pause()
+  globeSession?.abort()
+  globeSession = new AbortController()
+  const { signal } = globeSession
+  const name = siteName()
+  const status = el('globeStatus')
+  const shake = el('shake')
+  shake.hidden = true
+  el('globeTitle').textContent = name + ' snow globe'
+  if (!globe.open) globe.showModal()
+  if (!map.hasWebGL) {
+    status.textContent = 'This snow globe needs WebGL 2.'
+    return
+  }
+  status.textContent = 'Building ' + name + '…'
+  try {
+    const grid = layout(site, 0.5)
+    const nearby = !retry && radius === 0.5 && model?.layers
+    const [{ mountGlobe }, field, layers] = await Promise.all([
+      import('./globe.js'),
+      nearby ? model.field : elevation(grid),
+      nearby || geography(grid),
+    ])
+    if (signal.aborted) return
+    if (!layers?.loaded) throw Error('Neighborhood unavailable')
+    mountGlobe(el('globeStage'), {
+      field, layers, name, signal, shake, motion: el('motion').checked,
+    })
+    shake.hidden = false
+    status.textContent =
+      (layers.buildings.length ? '' : 'Terrain only · ') +
+      'Drag to rotate · Tap to shake'
+  } catch (error) {
+    if (signal.aborted) return
+    console.warn('Snow globe unavailable', error)
+    status.textContent = 'Couldn’t load the neighborhood. Check your connection.'
+    const button = document.createElement('button')
+    button.textContent = 'Try again'
+    button.onclick = () => showGlobe(true)
+    status.append(' ', button)
+  }
+}
+el('openGlobe').onclick = () => showGlobe()
+el('globeSetting').onclick = () => {
+  el('preferences').close()
+  showGlobe()
+}
+globe.onclose = () => {
+  if (!globe.open) globeSession?.abort()
+}
 el('openGauge').onclick = () => {
   replay.pause()
   openGauge(metric, site, model.rows[0].tz)

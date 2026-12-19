@@ -66,7 +66,11 @@
     </script>
     <main>
       <header>
-        <h1><img src="/driftline.svg" width="642" height="128" alt="Driftline" /></h1>
+        <h1>
+          <button id="openGlobe" title="Open neighborhood snow globe" aria-label="Driftline · Open neighborhood snow globe" aria-haspopup="dialog" aria-controls="globe">
+            <img src="/driftline.svg" width="642" height="128" alt="Driftline" />
+          </button>
+        </h1>
         <button id="place" class="glass">
           <i data-lucide="navigation"></i><span id="location">Houghton, MI</span
           ><i data-lucide="chevron-down"></i>
@@ -236,6 +240,18 @@
         >
       </footer>
     </main>
+    <dialog id="globe" aria-labelledby="globeTitle">
+      <div class="globe-header">
+        <img src="/driftline.svg" width="642" height="128" alt="Driftline" />
+        <button class="close circle" aria-label="Back to map" autofocus><i data-lucide="x"></i></button>
+      </div>
+      <h2 id="globeTitle"></h2>
+      <div id="globeStage"></div>
+      <div class="globe-controls">
+        <button id="shake" class="glass" hidden><i data-lucide="snowflake"></i>Shake</button>
+        <p id="globeStatus" role="status"></p>
+      </div>
+    </dialog>
     <dialog id="gauge" aria-labelledby="gaugeTitle">
       <button class="close circle" aria-label="Close"><i data-lucide="x"></i></button>
       <h2 id="gaugeTitle">Keweenaw Snow Gauge</h2>
@@ -373,6 +389,9 @@
         </select></label
       >
       <label>Weather animation<input id="motion" type="checkbox" /></label>
+      <button id="globeSetting" aria-haspopup="dialog" aria-controls="globe">
+        Neighborhood snow globe <i data-lucide="snowflake"></i>
+      </button>
       <button id="details">
         How the map works <i data-lucide="arrow-up-right"></i>
       </button>

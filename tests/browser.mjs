@@ -63,6 +63,18 @@ try {
       .textContent.includes('mapped building footprints'),
   )
   const total = await page.innerText('#amount')
+  await page.click('#openGlobe')
+  await page.waitForSelector('#globeStage canvas')
+  assert.match(await page.innerText('#globeTitle'), /Houghton/)
+  assert.doesNotMatch(await page.innerText('#globeStatus'), /Terrain only/)
+  await page.click('#shake')
+  await page.focus('#globeStage canvas')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('Space')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('#globeStage canvas', { state: 'detached' })
+  assert.equal(await page.innerText('#amount'), total)
+  assert.equal(await page.getAttribute('#neighborhood', 'aria-pressed'), 'true')
   await page.click('#play')
   await page.waitForFunction(
     () => Number(document.querySelector('#scrubber').value) < 24,
@@ -171,6 +183,9 @@ try {
       (icon) => icon.getAnimations({ subtree: true }).length,
     )
   assert.equal(await iconAnimations(), 0)
+  await offline.click('#openGlobe')
+  await offline.waitForSelector('#globeStatus button')
+  await offline.click('#globe .close')
   await offline.click('#settings')
   await offline.check('#motion')
   await offline.keyboard.press('Escape')

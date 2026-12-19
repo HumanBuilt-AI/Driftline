@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { snowGLSL } from './snow.js'
 
 // Roof tops and the upper edge of the snow cap move together. Walls stay put.
-export function cityMesh(footprints, ground, radius, uniforms) {
+export function cityGeometry(footprints, ground, radius) {
   const vertices = [],
     shades = [],
     caps = []
@@ -46,8 +46,12 @@ export function cityMesh(footprints, ground, radius, uniforms) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3))
   geo.setAttribute('shade', new THREE.Float32BufferAttribute(shades, 1))
   geo.setAttribute('cap', new THREE.Float32BufferAttribute(caps, 1))
+  return geo
+}
+
+export function cityMesh(footprints, ground, radius, uniforms) {
   return new THREE.Mesh(
-    geo,
+    cityGeometry(footprints, ground, radius),
     new THREE.ShaderMaterial({
       uniforms,
       side: THREE.DoubleSide,
