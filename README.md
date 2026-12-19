@@ -1,0 +1,33 @@
+# Snow Counter
+
+Run `npm ci` and `npm run dev`. Use the local URL printed by Vite. For phone GPS, serve the build over HTTPS. Run `npm run build` to create the static site in `dist/`.
+
+## Map
+
+Houghton, Michigan is the starting view. Open the location menu to search or use device location. The browser remembers a searched place. With location permission already granted and no saved town, it checks GPS at startup. Weather requests send coordinates rounded to three decimal places. Terrain and vector providers receive tile requests. The app does not persist GPS coordinates.
+
+The building button switches between the area view and a half-mile neighborhood. Drag to rotate and tilt, tap the compass to reset, or use arrow keys with the map focused. Tap a place to change the readout. Tap an unmarked point inside the ring for an interpolated estimate. Open the information panel for the current layer and sample details.
+
+## Data and limitations
+
+- [Open-Meteo](https://open-meteo.com/en/docs) supplies model estimates for the center, 16 surrounding samples and up to six mapped places. Values between samples use inverse distance weighting. The color scale adjusts to the local range. Terrain lighting adds contrast independently. Neighborhood mode increases map detail without increasing weather resolution.
+- The app requests new conditions every 15 minutes while visible. Hourly snowfall uses non-overlapping 24-hour periods ending or starting at the latest completed hour. Snow depth is a separate measurement. City search uses [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api).
+- [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) provide elevation. The app scales vertical relief for readability. See [source attribution](https://github.com/tilezen/joerd/blob/master/docs/attribution.md). The bundled Houghton elevation grid stores tenths of a meter. The corresponding weather sample is dated in the interface and replaced on successful refresh.
+- [OpenFreeMap](https://openfreemap.org/) provides [OpenMapTiles](https://openmaptiles.org/) data from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Street and building coverage varies. Neighborhood buildings are extruded footprints with approximate heights. WebGL 2 is needed for the full map.
+- Before a public launch check provider limits and licensing, especially for commercial traffic. Several coordinates are requested per refresh.
+
+## Checks
+
+Run `npm test` for deterministic data tests. With the dev server running and Playwright Chromium installed, run `npm run test:browser` for a live-service smoke test. Set `CHROMIUM_PATH` to use an installed Chromium executable.
+
+## Later release
+
+A separate Keweenaw Snow Gauge view should show the local seasonal total at the roadside gauge on US-41 north of Mohawk. Verify a reporting source, season boundary and update schedule before implementing it. Keep that reading distinct from modeled neighborhood snowfall and current ground depth.
+
+## Snow replay
+
+Press play beside Hourly snowfall or drag across the historical chart. Keyboard users can focus the slider and use the arrow keys, Home, End, Space and Escape. Dry hours play faster. The timer integrates hourly snowfall from zero at the start of the window. Hourly weather follows the selected interval. The bundled offline sample only includes hourly snowfall.
+
+Both terrain and roof caps sample one spatial field. Snow thickness is visually exaggerated. The replay describes modeled new snowfall, with no accounting for compaction, runoff, melting or clearing. Tap a marker or a point to inspect it. Drag horizontally to rotate, pinch to zoom, and move two fingers vertically to tilt.
+
+The rolling temperature and wind readouts and the wind-driven canvas lines are native implementations inspired by the React Bits [Counter](https://reactbits.dev/components/counter) and [Threads](https://reactbits.dev/backgrounds/threads) demos. Disable Weather animation to suppress these ambient effects. Reduced-motion preferences set the initial default.

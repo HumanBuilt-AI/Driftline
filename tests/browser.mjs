@@ -1,0 +1,80 @@
+import { chromium } from '@playwright/test'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH,
+  args: ['--enable-unsafe-swiftshader'],
+})
+const url = process.env.PREVIEW_URL || 'http://127.0.0.1:5173/'
+try {
+  const page = await browser.newPage({ viewport: { width: 1360, height: 900 } })
+  const errors = []
+  page.on('console', (msg) => {
+    if (msg.text().includes('Shader Error')) errors.push(msg.text())
+  })
+  page.on('pageerror', (err) => errors.push(err.message))
+  await page.goto(url)
+  await page.waitForSelector('#sync.fresh')
+  await page.click('#neighborhood')
+  await page.waitForSelector('#neighborhood[aria-pressed=true]')
+  await page.waitForFunction(() =>
+    document
+      .querySelector('#features')
+      .textContent.includes('mapped building footprints'),
+  )
+  const total = await page.innerText('#amount')
+  await page.click('#play')
+  await page.waitForFunction(
+    () => Number(document.querySelector('#scrubber').value) < 24,
+  )
+  await page.click('#play')
+  await page.focus('#scrubber')
+  await page.keyboard.press('Home')
+  assert.equal(await page.innerText('#amount'), '0.0″')
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await page.inputValue('#scrubber'), '1')
+  await page.keyboard.press('End')
+  assert.equal(await page.innerText('#amount'), total)
+  await page.click('#done')
+  assert.equal(await page.innerText('#conditionsTitle'), 'Current conditions')
+  await page.mouse.click(724, 366)
+  await page.waitForSelector('.marker:has-text("≈")')
+  await page.selectOption('#period', { index: 2 })
+  assert.equal(await page.innerText('#metric'), 'Snow forecast')
+  await page.click('#settings')
+  await page.selectOption('#units', 'metric')
+  await page.keyboard.press('Escape')
+  assert.match(await page.innerText('#amount'), /cm/)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.click('#place')
+  await page.fill('#query', 'Marquette')
+  await page
+    .locator('#results button')
+    .filter({ hasText: 'Marquette, Michigan' })
+    .first()
+    .click()
+  await page.waitForFunction(() =>
+    document.querySelector('#location').textContent.startsWith('Marquette'),
+  )
+  assert.deepEqual(errors, [])
+  const gps = await browser.newPage({
+    permissions: ['geolocation'],
+    geolocation: { latitude: 47.247, longitude: -88.454 },
+  })
+  await gps.goto(url)
+  await gps.waitForFunction(
+    () => document.querySelector('#location').textContent === 'My location',
+  )
+  assert.equal(await gps.evaluate(() => localStorage.getItem('place')), null)
+  const offline = await browser.newPage({ permissions: [] })
+  await offline.route('https://**/*', (r) => r.abort())
+  await offline.goto(url)
+  await offline.waitForSelector('#status:has-text("offline")')
+  await offline.click('#place')
+  await offline.click('#locate')
+  await offline.waitForSelector('#geo:has-text("unavailable")')
+  console.log(
+    'Neighborhood, probe, units, search, GPS and offline checks passed',
+  )
+} finally {
+  await browser.close()
+}
