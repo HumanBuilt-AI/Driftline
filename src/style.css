@@ -543,16 +543,22 @@ dialog {
 #chart output {
   position: absolute;
   z-index: 3;
+  pointer-events: none;
   white-space: nowrap;
-  bottom: 50%;
+  bottom: clamp(14px, calc(var(--value) + 7px), calc(100% - 22px));
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
   padding: 6px 9px;
   background: #050b1e;
   box-shadow: var(--edge);
   border-radius: 9px;
   display: none;
 }
-#chart button:is(:hover, :focus) output {
+#chart output b {
+  color: #b9e8ff;
+}
+#chart button.inspected output {
   display: block;
 }
 #chart button:nth-child(-n + 3) output {
@@ -561,8 +567,11 @@ dialog {
 #chart button:nth-last-of-type(-n + 3) output {
   right: 0;
 }
-#chart button:is(:hover, :focus) div {
+#chart button.inspected div {
   background: #bed5fd45;
+}
+#chart:has(.inspected) small {
+  visibility: hidden;
 }
 #chart small {
   position: absolute;

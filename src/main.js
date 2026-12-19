@@ -42,7 +42,7 @@ import {
 } from './data.js'
 import { createTerrain } from './terrain.js'
 import { sky } from './sky.js'
-import { counter, createThreads } from './motion.js'
+import { animateWeatherIcon, counter, createThreads } from './motion.js'
 import { replayControls } from './replay.js'
 import { openGauge } from './gauge.js'
 
@@ -474,7 +474,10 @@ function renderWeather(c, animate) {
   counter(el('temp'), temp(c.temperature_2m), animate)
   el('feels').textContent = 'Feels like ' + temp(c.apparent_temperature)
   el('condition').textContent = description
-  el('weatherIcon').replaceChildren(createElement(icon))
+  const symbol = createElement(icon)
+  symbol.setAttribute('aria-hidden', 'true')
+  el('weatherIcon').replaceChildren(symbol)
+  if (animate && code != null) animateWeatherIcon(symbol, icon)
   const bearing = c.wind_direction_10m
   if (!el('dial').childElementCount)
     el('dial').innerHTML =
@@ -528,7 +531,7 @@ function renderChart() {
     0.1,
     Math.ceil(Math.max(...data.map((t) => t.value)) * 20) / 20,
   )
-  data.forEach(({ time, value }, i) => {
+  data.forEach(({ time, value }) => {
     const b = document.createElement('button')
     const hour = clock(time, row.tz, true)
     b.setAttribute('aria-label', hour + ' · ' + fmt(value, 2))
@@ -540,11 +543,11 @@ function renderChart() {
     b.innerHTML =
       '<div></div><span>' +
       hour +
-      '</span><output>' +
+      '</span><output aria-hidden="true">' +
       hour +
-      ' · ' +
+      ' · <b>' +
       fmt(value, 2) +
-      '</output>'
+      '</b></output>'
     if (!forecast) b.tabIndex = -1
     b.onclick = () => b.focus()
     chart.append(b)

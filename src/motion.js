@@ -1,3 +1,61 @@
+import { CloudSnow, CloudRain, CloudFog, CloudLightning, Sun, Moon } from 'lucide'
+
+export function animateWeatherIcon(svg, icon) {
+  const loop = { iterations: Infinity }
+  const sway = { ...loop, direction: 'alternate', easing: 'ease-in-out' }
+  // Lucide draws the cloud first, followed by the individual weather marks.
+  const [, ...marks] = svg.children
+  if (icon === CloudSnow || icon === CloudRain) {
+    const snow = icon === CloudSnow
+    const duration = snow ? 1800 : 850
+    marks.forEach((mark, i) => {
+      // Each snow column has two dots. Send both down the same track,
+      // half a cycle apart, with a small drift between columns.
+      const y = mark.getPointAtLength(0).y
+      const start = (snow ? 13 : 11) - y
+      const end = (snow ? 23 : 18) - y
+      const drift = snow ? (i < 2 ? -0.9 : 0.9) : 0
+      const phase = snow ? Math.floor(i / 2) / 6 + (i % 2) / 2 : i / 3
+      mark.animate(
+        [
+          { transform: `translateY(${start}px)`, opacity: 0 },
+          { opacity: 1, offset: 0.18 },
+          {
+            transform: `translate(${drift}px, ${(start + end) / 2}px)`,
+            offset: 0.5,
+          },
+          { opacity: 1, offset: 0.78 },
+          { transform: `translateY(${end}px)`, opacity: 0 },
+        ],
+        { ...loop, duration, delay: -duration * phase },
+      )
+    })
+  } else if (icon === CloudFog) {
+    marks.forEach((mark, i) =>
+      mark.animate(
+        { transform: ['translateX(-2px)', 'translateX(2px)'] },
+        { ...sway, duration: 2400, delay: -2400 * i },
+      ),
+    )
+  } else if (icon === CloudLightning) {
+    marks[0].animate(
+      { opacity: [0.55, 1, 0.55, 0.55], offset: [0, 0.12, 0.32, 1] },
+      { ...loop, duration: 3500 },
+    )
+  } else if (icon === Sun) {
+    svg.animate(
+      { transform: ['rotate(0)', 'rotate(360deg)'] },
+      { ...loop, duration: 30000 },
+    )
+  } else {
+    const transform =
+      icon === Moon
+        ? ['rotate(-7deg)', 'rotate(7deg)']
+        : ['translateX(-1.5px)', 'translateX(1.5px)']
+    svg.animate({ transform }, { ...sway, duration: 3200 })
+  }
+}
+
 // Native DOM and canvas treatments inspired by the React Bits Counter and Threads demos.
 // Roll only changed digits so units and the decimal point stay still.
 export function counter(node, value, animate) {

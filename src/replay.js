@@ -4,6 +4,7 @@ export function replayControls(onSeek, onExit) {
   const el = (id) => document.getElementById(id)
   const range = el('scrubber'),
     play = el('play'),
+    chart = el('chart'),
     plot = el('plot')
   const toggle = el('past').parentElement
   let position = null,
@@ -12,6 +13,34 @@ export function replayControls(onSeek, onExit) {
     last = 0,
     wet = [],
     zone
+  // The transparent replay slider covers all 24 historical bars. Hit-test
+  // the same columns in both modes without moving the slider on hover.
+  function highlight(bar) {
+    const previous = chart.querySelector('.inspected')
+    if (previous === bar) return
+    previous?.classList.remove('inspected')
+    bar?.classList.add('inspected')
+  }
+  function inspect(e) {
+    const { left, width } = chart.getBoundingClientRect()
+    const index = Math.floor(((e.clientX - left) / width) * 24)
+    highlight(chart.children[Math.max(0, Math.min(23, index))])
+  }
+  function selectedHour() {
+    return chart.children[Math.max(0, Math.ceil(Number(range.value)) - 1)]
+  }
+  plot.onpointermove = plot.onpointerdown = inspect
+  plot.onpointerleave = (e) => {
+    if (e.pointerType !== 'touch') highlight(null)
+  }
+  plot.onpointercancel = () => highlight(null)
+  plot.onfocusout = (e) => {
+    if (!plot.contains(e.relatedTarget)) highlight(null)
+  }
+  plot.onfocusin = (e) => {
+    if (e.target.matches(':focus-visible'))
+      highlight(e.target === range ? selectedHour() : e.target)
+  }
   function pause() {
     cancelAnimationFrame(raf)
     playing = false
@@ -56,7 +85,12 @@ export function replayControls(onSeek, onExit) {
       })
     const label = zone.format((start + Math.round(position * 60) * 60) * 1000)
     el('chartTitle').textContent = label
-    range.setAttribute('aria-valuetext', label)
+    const bar = selectedHour()
+    range.setAttribute(
+      'aria-valuetext',
+      label + ' · ' + el('hourTotal').textContent + ' this hour',
+    )
+    if (range.matches(':focus-visible')) highlight(bar)
   }
   function tick(t) {
     if (!playing) return

@@ -82,12 +82,48 @@ try {
   const offline = await browser.newPage({
     permissions: [],
     reducedMotion: 'reduce',
+    hasTouch: true,
+  })
+  await offline.route('**/houghton.json', async (route) => {
+    const sample = await (await route.fetch()).json()
+    sample.forecast[0].current.weather_code = 73
+    await route.fulfill({ json: sample })
   })
   await offline.route('https://**/*', (r) => r.abort())
   await offline.route('**/api/keweenaw', (r) => r.abort())
   await offline.goto(url)
   assert.equal(await offline.locator('#splash').count(), 0)
   await offline.waitForSelector('#status:has-text("offline")')
+  const iconAnimations = () =>
+    offline.locator('#weatherIcon').evaluate(
+      (icon) => icon.getAnimations({ subtree: true }).length,
+    )
+  assert.equal(await iconAnimations(), 0)
+  await offline.click('#settings')
+  await offline.check('#motion')
+  await offline.keyboard.press('Escape')
+  assert.equal(await iconAnimations(), 6)
+
+  const bars = offline.locator('#chart button')
+  const tooltip = offline.locator('#chart output:visible')
+  const checkHour = async (i) => {
+    assert.equal(await tooltip.textContent(), await bars.nth(i).getAttribute('aria-label'))
+  }
+  // Hover through the transparent slider without entering replay.
+  for (const i of [0, 20, 23]) {
+    await bars.nth(i).hover({ force: true })
+    await checkHour(i)
+  }
+  assert.equal(await offline.innerText('#chartTitle'), 'Hourly snowfall')
+  await offline.mouse.move(0, 0)
+  assert.equal(await tooltip.count(), 0)
+  await offline.focus('#scrubber')
+  await offline.keyboard.press('Home')
+  await checkHour(0)
+  await offline.click('#done')
+  await offline.click('#next')
+  await bars.nth(5).tap()
+  await checkHour(5)
   await offline.click('#openGauge')
   assert.match(await offline.innerText('#gaugeDate'), /County report checked/)
   await offline.keyboard.press('Escape')
