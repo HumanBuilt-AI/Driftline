@@ -1,4 +1,4 @@
-# Snow Counter
+# Driftline
 
 Run `npm ci` and `npm run dev`. Use the local URL printed by Vite. For phone GPS, serve the build over HTTPS. Run `npm run build` to create the static site in `dist/`.
 

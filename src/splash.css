@@ -1,0 +1,68 @@
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: #163986;
+  touch-action: none;
+  animation: reveal-map 180ms 2.04s ease-out forwards;
+}
+#splash svg {
+  width: min(36vw, 44vh, 300px);
+  height: auto;
+}
+#splash mask path {
+  fill: none;
+  stroke: white;
+  stroke-width: 18;
+  stroke-dasharray: 1 2;
+  animation: draw-contour 1.17s both;
+}
+#splash #middle path {
+  animation-delay: 245ms;
+  animation-duration: 1.315s;
+}
+#splash #outer path {
+  animation-delay: 505ms;
+  animation-duration: 1.535s;
+}
+
+/* Carry the 45° cut along the final straight section as the tip sweeps left. */
+#drift-tip path {
+  animation: drift-tip 450ms 1.59s cubic-bezier(.333, .667, .667, 1) both;
+}
+@keyframes drift-tip {
+  from { transform: translateX(73px); }
+  to { transform: translateX(0); }
+}
+
+/* Accelerate through the stem, trace the arc at constant speed, then settle. */
+@keyframes draw-contour {
+  0% {
+    stroke-dashoffset: 1;
+    animation-timing-function: cubic-bezier(.333, 0, .667, .333);
+  }
+  19% {
+    stroke-dashoffset: .875;
+    animation-timing-function: linear;
+  }
+  71% {
+    stroke-dashoffset: .1908;
+    animation-timing-function: cubic-bezier(.333, .667, .667, 1);
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes reveal-map {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #splash {
+    display: none;
+  }
+}

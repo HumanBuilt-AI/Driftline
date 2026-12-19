@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3.5 -3 30 30" fill="white">
+<title>Driftline</title>
+<rect x="-3.5" y="-3" width="30" height="30" rx="6" fill="#163986"/>
+<path id="icon-1" fill-rule="evenodd" d="M2 15V1H12A11 11 0 0 1 12 23H0L2 21H12A9 9 0 0 0 12 3H4V14.2Z"/>
+<path id="icon-2" fill-rule="evenodd" d="M5 13.8V4H12A8 8 0 0 1 12 20H2Q5 18 12 18A6 6 0 0 0 12 6H7V13.2Z"/>
+<path id="icon-3" fill-rule="evenodd" d="M8 13V7H12A5 5 0 0 1 12 17C8 17 4.8 17.2 2 19.1V16.8Q5 15 12 15A3 3 0 0 0 12 9H10V12.7Z"/>
+
+</svg>

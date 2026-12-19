@@ -13,6 +13,9 @@ try {
   })
   page.on('pageerror', (err) => errors.push(err.message))
   await page.goto(url)
+  assert.equal(await page.title(), 'Driftline')
+  assert.equal(await page.locator('h1 img').getAttribute('alt'), 'Driftline')
+  await page.waitForSelector('#splash', { state: 'detached', timeout: 5000 })
   await page.waitForSelector('#sync.fresh')
   await page.click('#neighborhood')
   await page.waitForSelector('#neighborhood[aria-pressed=true]')
@@ -65,9 +68,13 @@ try {
     () => document.querySelector('#location').textContent === 'My location',
   )
   assert.equal(await gps.evaluate(() => localStorage.getItem('place')), null)
-  const offline = await browser.newPage({ permissions: [] })
+  const offline = await browser.newPage({
+    permissions: [],
+    reducedMotion: 'reduce',
+  })
   await offline.route('https://**/*', (r) => r.abort())
   await offline.goto(url)
+  assert.equal(await offline.locator('#splash').count(), 0)
   await offline.waitForSelector('#status:has-text("offline")')
   await offline.click('#place')
   await offline.click('#locate')

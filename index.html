@@ -6,14 +6,61 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <meta name="theme-color" content="#183878" />
-    <title>Snow Counter</title>
-    <link rel="icon" href="/snow.svg" />
+    <meta name="theme-color" content="#163986" />
+    <title>Driftline</title>
+    <link rel="stylesheet" href="/src/splash.css" />
+    <link rel="icon" href="/driftline-icon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   </head>
   <body>
+    <div id="splash" aria-hidden="true">
+      <svg viewBox="-6 0 133 120" fill="white">
+        <defs>
+          <!-- Follow the center of each band, preserving the original cut ends. -->
+          <mask id="inner">
+            <path pathLength="1" d="M48 67V42H67A18 18 0 0 1 67 78Q25 78 6 90" />
+          </mask>
+          <mask id="middle">
+            <path pathLength="1" d="M30 71V24H67A36 36 0 0 1 67 96Q22 96 4 102" />
+          </mask>
+          <mask id="outer">
+            <path pathLength="1" d="M12 78V6H67A54 54 0 0 1 67 114H-6" />
+          </mask>
+          <clipPath id="drift-tip">
+            <path d="M-100 -5H150V130H-16L8 106H-100Z" />
+          </clipPath>
+        </defs>
+        <path mask="url(#inner)" d="M42 67V36H67A24 24 0 0 1 67 84C41 84 24 85 6 95V85Q28 72 67 72A12 12 0 0 0 67 48H54V65Z" />
+        <path mask="url(#middle)" d="M24 71V18H67A42 42 0 0 1 67 102H5C18 92 37 90 59 90H67A30 30 0 0 0 67 30H36V68Z" />
+        <path clip-path="url(#drift-tip)" mask="url(#outer)" d="M6 78V0H67A60 60 0 0 1 67 120H-6L6 108H67A48 48 0 0 0 67 12H18V73Z" />
+      </svg>
+    </div>
+    <script>
+      // Register before the map bundle loads so the launch can always be skipped.
+      {
+        const splash = document.getElementById('splash')
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+        function dismiss() {
+          splash.remove()
+          document.removeEventListener('keydown', dismiss)
+          reduced.removeEventListener('change', dismiss)
+        }
+
+        if (reduced.matches || localStorage.getItem('motion') === 'false') {
+          dismiss()
+        } else {
+          splash.addEventListener('animationend', (event) => {
+            if (event.target === splash) dismiss()
+          })
+          splash.addEventListener('click', dismiss)
+          document.addEventListener('keydown', dismiss)
+          reduced.addEventListener('change', dismiss)
+        }
+      }
+    </script>
     <main>
       <header>
-        <h1><img src="/snow.svg" alt="" />Snow Counter</h1>
+        <h1><img src="/driftline.svg" width="642" height="128" alt="Driftline" /></h1>
         <button id="place" class="glass">
           <i data-lucide="navigation"></i><span id="location">Houghton, MI</span
           ><i data-lucide="chevron-down"></i>
