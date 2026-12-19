@@ -51,7 +51,7 @@ export function parseCounty(html, checked) {
   const current = []
   const prior = []
   let previousTotal = 0
-  for (let i = 0; i < elapsed; i++) {
+  for (let i = 0; i < months.length; i++) {
     const y = year + Number(i >= 3)
     const m = (9 + i) % 12 + 1
     function through(offset, completed) {
@@ -59,20 +59,23 @@ export function parseCounty(html, checked) {
       if (table?.split('<')[0].trim() !== months[i] + ' ' + (y - offset))
         throw Error('Unexpected county calendar')
       const length = new Date(Date.UTC(y - offset, m, 0)).getUTCDate()
-      // Include last winter's leap day in March totals even if this February ends on the 28th.
-      const count = m === month ? Math.min(day, length) : length
+      const count = offset === 0 && m === month ? day : length
       return runningTotals(table, count, completed)
     }
-    const now = through(0, current.at(-1) ?? 0)
+    if (i < elapsed) {
+      const now = through(0, current.at(-1) ?? 0)
+      if (m !== month && monthly[i] !== now.month) throw Error('County monthly totals disagree')
+      monthly[i] = now.month
+      current.push(...now.series)
+    }
     const then = through(1, previousTotal)
+    if (previous[i] !== then.month) throw Error('County monthly totals disagree')
     previousTotal = then.series.at(-1)
-    if (m !== month && (monthly[i] !== now.month || previous[i] !== then.month))
-      throw Error('County monthly totals disagree')
-    monthly[i] = now.month
-    current.push(...now.series)
-    for (let d = 0; d < now.series.length; d++) prior.push(then.series[d] ?? then.series.at(-1))
+    // Align February to this winter's calendar without losing leap snow in March.
+    const days = new Date(Date.UTC(y, m, 0)).getUTCDate()
+    for (let d = 0; d < days; d++) prior.push(then.series[d] ?? previousTotal)
   }
-  return { checked, year, monthly, previous, previousToDate: prior.at(-1), current, prior }
+  return { checked, year, monthly, previous, previousToDate: prior[current.length - 1], current, prior }
 }
 
 export async function getCountyReport() {

@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { averageSeries, countyAverage, seasonDates } from '../src/averages.js'
+import { seasonDates } from '../src/season.js'
+import { averageSeries, countyAverage } from '../src/averages.js'
 
-const averageThrough = (data, report) => averageSeries(data, report).at(-1)
+const averageThrough = (data, report) => averageSeries(data, report)[seasonDates(report).indexOf(report.checked)]
 
 function history(start, end, amounts) {
   const time = []
@@ -27,20 +28,23 @@ test('County comparison uses the same date in all 20 winters', () => {
 
 test('Northern average includes July and leap day, excluding later dates', () => {
   const report = { year: 2027, startMonth: 6, checked: '2028-02-29' }
-  const data = history('2007-07-01', '2027-02-28', {
+  const data = history('2007-07-01', '2027-06-30', {
     '2007-07-01': 25.4, '2008-02-29': 12.7, '2008-03-01': 50,
     '2014-06-30': 30, '2027-02-28': 12.7,
   })
+  assert.equal(averageSeries(data, report).length, 366)
+  assert.ok(Math.abs(averageSeries(data, report).at(-1) - (1 + 80 / 20 / 2.54)) < 1e-10)
   assert.ok(Math.abs(averageThrough(data, report) - 1) < 1e-10)
   assert.ok(Math.abs(averageThrough(data, { ...report, checked: '2028-02-28' }) - 0.75) < 1e-10)
 })
 
 test('Southern comparison starts in January and accepts real zeroes only', () => {
   const report = { year: 2026, startMonth: 0, checked: '2026-08-01' }
-  const data = history('2006-01-01', '2025-08-01', {
+  const data = history('2006-01-01', '2025-12-31', {
     '2006-08-02': 10, '2015-12-01': 20,
   })
   assert.equal(averageThrough(data, report), 0)
+  assert.ok(Math.abs(averageSeries(data, report).at(-1) - 30 / 20 / 2.54) < 1e-10)
   data.daily.snowfall_sum[0] = 50.8
   assert.equal(averageThrough(data, report), 1)
   data.daily.snowfall_sum[0] = null
@@ -52,12 +56,12 @@ test('Southern comparison starts in January and accepts real zeroes only', () =>
 
 test('The average line includes each winter’s leap-day snowfall starting in March', () => {
   const report = { year: 2026, startMonth: 0, checked: '2026-03-02' }
-  const data = history('2006-01-01', '2025-03-02', {
+  const data = history('2006-01-01', '2025-12-31', {
     '2006-01-01': 50.8, '2008-02-29': 50.8, '2025-03-02': 50.8,
   })
   const values = averageSeries(data, report)
-  assert.equal(values.length, 61)
-  assert.deepEqual(values.slice(-3).map(v => Math.round(v)), [1, 2, 3])
+  assert.equal(values.length, 365)
+  assert.deepEqual(values.slice(58, 61).map(v => Math.round(v)), [1, 2, 3])
 })
 
 test('County dates use the October start and stop at May even in summer', () => {

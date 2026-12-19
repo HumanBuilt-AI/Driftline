@@ -1,3 +1,4 @@
+import { seasonDates } from './season.js'
 import county from './keweenaw-average.json' with { type: 'json' }
 
 export function countyAverage(checked) {
@@ -6,29 +7,18 @@ export function countyAverage(checked) {
   return county.daily[month][Number(day) - 1]
 }
 
-// Sum only the days from each local season's start through the displayed
-// month and day. Non-leap Februarys stop on the 28th for a Feb 29 cutoff.
 const years = 20
 const dayMs = 86400000
 const iso = (time) => new Date(time).toISOString().slice(0, 10)
 
-function windows({ year, startMonth, checked }) {
-  const [calendarYear, month, day] = checked.split('-').map(Number)
+function windows({ year, startMonth }) {
   return Array.from({ length: years }, (_, i) => {
-    const offset = years - i
-    const y = calendarYear - offset
-    const cutoff = Math.min(day, new Date(Date.UTC(y, month, 0)).getUTCDate())
+    const y = year - years + i
     return {
-      from: Date.UTC(year - offset, startMonth, 1),
-      to: Date.UTC(y, month - 1, cutoff),
+      from: Date.UTC(y, startMonth, 1),
+      to: Date.UTC(y + 1, startMonth, 0),
     }
   })
-}
-
-export function seasonDates({ year, startMonth = 9, checked }) {
-  const start = Date.UTC(year, startMonth, 1)
-  const end = startMonth === 9 ? Math.min(Date.parse(checked), Date.UTC(year + 1, 4, 31)) : Date.parse(checked)
-  return Array.from({ length: (end - start) / dayMs + 1 }, (_, i) => iso(start + i * dayMs))
 }
 
 export function averageSeries(data, report) {
@@ -66,7 +56,7 @@ export async function getSeasonAverage(site, tz, report, signal) {
     timezone: tz,
     models: 'era5',
   })
-  const key = query + '/' + report.checked
+  const key = query.toString()
   if (averages.has(key)) return averages.get(key)
   const response = await fetch('https://archive-api.open-meteo.com/v1/archive?' + query, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),

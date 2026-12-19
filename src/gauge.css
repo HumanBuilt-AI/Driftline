@@ -530,8 +530,11 @@
   border-left: 1px solid #dbe6ff52;
 }
 #trendCursor i {
-  position: absolute;
   left: -1px;
+}
+#trendEndpoint,
+#trendCursor i {
+  position: absolute;
   width: 9px;
   height: 9px;
   border: 1.5px solid #101624;

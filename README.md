@@ -34,10 +34,10 @@ On opening, the app requests `/api/keweenaw` from Vercel or the local Vite serve
 
 ## Historical averages
 
-On the current season tab, the mint circle shows the mean cumulative snowfall through the date displayed. The amber diamond marks last year. The cumulative graph compares daily running totals from the season start through the latest reported date. Hover, tap, drag or use the arrow keys to inspect earlier days. The three lines use the same data as the totals above and require no additional requests. Each season has equal weight. On February 29, non-leap years contribute their totals through February 28.
+On the current season tab, the mint circle shows the mean cumulative snowfall through the date displayed. The amber diamond marks last year. The graph shows last year and the 20-year average through the end of the season. This season stops at the latest reported date, which also sets the summary comparison and the initial graph cursor. Later dates show a dash for this season. Hover, tap, drag or use the arrow keys to inspect earlier days. The three lines use the same data as the totals above and require no additional requests. Each season has equal weight. On February 29, non-leap years contribute their totals through February 28.
 
 - The county gauge uses the 20 winters from 2006–07 through 2025–26. Run `node scripts/build-average.js` to regenerate `src/keweenaw-average.json` from the county’s paired calendars. The script checks each day against both running totals and each final season total before writing.
-- Season Tracker requests the preceding 20 seasons of ERA5 snowfall at the map center from [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api). ERA5 has a coarser grid than some recent estimates. The app keeps up to eight averages in memory. Missing days within any comparison period make the average unavailable while the recent seasons remain usable.
+- Season Tracker requests the preceding 20 seasons of ERA5 snowfall at the map center from [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api). ERA5 has a coarser grid than some recent estimates. The app keeps up to eight averages in memory. Missing days within the historical seasons make the average unavailable while the recent seasons remain usable.
 
 ## Install icons
 

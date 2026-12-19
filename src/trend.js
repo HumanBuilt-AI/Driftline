@@ -9,10 +9,11 @@ function chartMax(peak) {
   return step * unit * 4
 }
 
-export function drawTrend(dates, report, average, factor, format, index = dates.length - 1) {
+export function drawTrend(dates, report, average, factor, format, index = report.current.length - 1) {
   const chart = el('seasonTrend')
   const slider = el('trendDay')
   const last = dates.length - 1
+  const cutoff = report.current.length - 1
   const series = [
     ['this-season', report.current],
     ['last-season', report.prior],
@@ -21,12 +22,15 @@ export function drawTrend(dates, report, average, factor, format, index = dates.
     values,
     key: chart.querySelector('.trend-key .' + key),
     line: chart.querySelector('path.' + key),
-    dot: chart.querySelector('i.' + key),
+    dot: chart.querySelector('#trendCursor .' + key),
   }))
   const peak = Math.max(...series.map(s => s.values?.at(-1) ?? 0)) * factor
   const max = Math.max(factor === 1 ? 0.04 : 0.4, chartMax(peak))
   const x = (i) => last ? i / last : 0
   const y = (amount) => 1 - amount * factor / max
+  const endpoint = el('trendEndpoint')
+  endpoint.style.left = x(cutoff) * 100 + '%'
+  endpoint.style.top = y(report.current.at(-1)) * 100 + '%'
   for (const { values, line, dot, key } of series) {
     dot.hidden = !values
     key.querySelector('b').textContent = values === null ? 'Unavailable' : '…'
@@ -52,12 +56,19 @@ export function drawTrend(dates, report, average, factor, format, index = dates.
 
   function show(i) {
     const date = dateLabel(i)
+    endpoint.hidden = i === cutoff
     el('trendDate').textContent = date
     el('trendCursor').style.left = x(i) * 100 + '%'
     const summary = [date]
     for (const { values, key, dot } of series) {
       if (!values) continue
       const value = values[i]
+      dot.hidden = value === undefined
+      if (dot.hidden) {
+        key.querySelector('b').textContent = '—'
+        summary.push('This season has no report yet')
+        continue
+      }
       dot.style.top = y(value) * 100 + '%'
       key.querySelector('b').textContent = format(value)
       summary.push(key.textContent)
@@ -80,7 +91,7 @@ export function drawTrend(dates, report, average, factor, format, index = dates.
     show(Math.round(last * ratio))
   }
   slider.onpointerleave = (event) => {
-    if (event.pointerType === 'mouse' && hovering) show(last)
+    if (event.pointerType === 'mouse' && hovering) show(cutoff)
     hovering = false
   }
   show(index)

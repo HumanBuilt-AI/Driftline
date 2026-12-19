@@ -28,12 +28,23 @@ try {
       assert.ok((await page.innerText(ref)).startsWith(value))
     }
     const slider = page.locator('#trendDay')
+    const cutoff = Number(await slider.inputValue())
+    const end = Number(await slider.getAttribute('max'))
+    for (const key of ['this-season', 'last-season', 'season-mean']) {
+      const path = await page.locator('#seasonTrend path.' + key).getAttribute('d')
+      assert.equal(path.split('L').length, 1 + (key === 'this-season' ? cutoff : end))
+    }
     await slider.press('Home')
     assert.equal(await slider.inputValue(), '0')
     await slider.press('ArrowRight')
     assert.equal(await slider.inputValue(), '1')
     await slider.press('End')
     assert.equal(await slider.inputValue(), await slider.getAttribute('max'))
+    if (cutoff < end) {
+      assert.equal(await page.innerText('.trend-key .this-season b'), '—')
+      assert.ok(await page.isVisible('#trendEndpoint'))
+      assert.equal(await page.isVisible('#trendCursor .this-season'), false)
+    }
   }
   await checkTrend()
   await page.locator('#seasons button').filter({ hasText: '1978–79' }).click()
@@ -190,8 +201,10 @@ try {
   assert.equal(await offline.innerText('#averageGap'), '51.61″ below average')
   assert.equal(await offline.innerText('.trend-key .season-mean b'), '66.36″')
   await offline.locator('#trendDay').tap()
-  assert.match(await offline.innerText('#trendDate'), /Nov /)
-  assert.equal(await offline.innerText('.trend-key .this-season b'), '1.25″')
+  assert.match(await offline.innerText('#trendDate'), /Jan /)
+  assert.equal(await offline.innerText('.trend-key .this-season b'), '—')
+  assert.match(await offline.innerText('.trend-key .last-season b'), /″/)
+  assert.match(await offline.innerText('.trend-key .season-mean b'), /″/)
   await offline.keyboard.press('Escape')
   await offline.click('#place')
   await offline.click('#locate')

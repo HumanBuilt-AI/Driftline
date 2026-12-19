@@ -59,6 +59,8 @@ test('Archive delay moves both cutoffs back and interior gaps never count as zer
   const result = summarizeSeasons(data, range)
   assert.equal(result.checked, '2026-08-18')
   assert.equal(result.previousToDate, 0)
+  assert.equal(result.prior.at(-1), 2)
+  assert.equal(result.prior.length, 365)
   assert.equal(result.monthly[7], 1)
   data.daily.snowfall_sum[30] = null
   assert.throws(() => summarizeSeasons(data, range))
@@ -73,8 +75,9 @@ test('Local chart keeps last winter’s leap-day snowfall without moving March d
     '2024-07-01': 5.08, '2025-03-01': 2.54,
   })
   const { current, prior, previousToDate } = summarizeSeasons(data, range)
-  assert.equal(current.length, prior.length)
+  assert.equal(prior.length, 365)
+  assert.ok(current.length < prior.length)
   assert.deepEqual(current.slice(-3), [2, 3, 3])
-  assert.deepEqual(prior.slice(-3), [1, 3, 4])
-  assert.equal(prior.at(-1), previousToDate)
+  assert.deepEqual(prior.slice(current.length - 3, current.length), [1, 3, 4])
+  assert.equal(prior[current.length - 1], previousToDate)
 })

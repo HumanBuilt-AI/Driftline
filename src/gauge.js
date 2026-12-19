@@ -1,7 +1,7 @@
 import './gauge.css'
-import { getSeasons, inUpperPeninsula } from './season.js'
+import { getSeasons, inUpperPeninsula, seasonDates } from './season.js'
 import { drawTrend } from './trend.js'
-import { countyAverage, getSeasonAverage, seasonDates } from './averages.js'
+import { countyAverage, getSeasonAverage } from './averages.js'
 import snapshot from './keweenaw.json'
 
 const el = (id) => document.getElementById(id)
@@ -89,7 +89,7 @@ function render(report, metric, selected = 0) {
   })
   const complete = !local && report.checked >= (year + 1) + '-06-01'
   function drawScale() {
-    const average = averages ? averages.at(-1) : averages
+    const average = averages ? averages[report.current.length - 1] : averages
     const peak = Math.max(...options.map(sum), average ?? 0) * factor
     const step = local
       ? [1, 2, 5, 10, 20, 25, 50, 100, 150, 200, 250, 500, 1000].find(n => n * 4 >= peak) || Math.ceil(peak / 4)
@@ -152,6 +152,16 @@ function render(report, metric, selected = 0) {
   }
 }
 
+function hasCountyLines(report) {
+  const dates = seasonDates(report)
+  const { current, prior, checked } = report
+  return Array.isArray(current) && Array.isArray(prior) &&
+    current.length > 0 && dates[current.length - 1] === (checked > dates.at(-1) ? dates.at(-1) : checked) &&
+    prior.length === dates.length && current.every(Number.isFinite) && prior.every(Number.isFinite) &&
+    prior[current.length - 1] === report.previousToDate &&
+    current.at(-1) === Number(sum(report.monthly).toFixed(2))
+}
+
 export async function openGauge(metric, site, tz) {
   const dialog = el('gauge')
   const local = !inUpperPeninsula(site)
@@ -205,11 +215,8 @@ export async function openGauge(metric, site, tz) {
       latest.monthly.length < 1 ||
       latest.monthly.length > 8 ||
       latest.previous.length !== 8 ||
-      ![latest.current, latest.prior].every(values => Array.isArray(values) &&
-        values.length === seasonDates(latest).length && values.every(Number.isFinite)) ||
-      latest.prior.at(-1) !== latest.previousToDate ||
-      latest.current.at(-1) !== Number(sum(latest.monthly).toFixed(2)) ||
       ![...latest.monthly, ...latest.previous].every(Number.isFinite) ||
+      !hasCountyLines(latest) ||
       JSON.stringify(latest) === JSON.stringify(county)
     ) return
     county = latest

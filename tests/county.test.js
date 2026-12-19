@@ -30,6 +30,9 @@ test('Both winters use the same day, excluding later entries and ground depth', 
   assert.deepEqual(report.monthly, [0, 4.25, 10.5])
   assert.deepEqual(report.previous, [0, 31, 75.75, 0, 0, 0, 0, 0])
   assert.equal(report.previousToDate, 67.75)
+  assert.equal(report.current.length, 80)
+  assert.equal(report.prior.length, 243)
+  assert.equal(report.prior.at(-1), 106.75)
   assert.equal(parseCounty(html, '2026-12-31').previousToDate, 106.75)
 })
 
@@ -62,14 +65,15 @@ test('Outdated, incomplete, or inconsistent reports never replace the snapshot',
   assert.throws(() => parseCounty(html.replace('<td>30</td>', ''), '2026-11-30'))
 })
 
-test('The county lines end on the report date and carry leap snow into March', () => {
+test('Only the current county line ends on the report date, with leap snow carried into March', () => {
   const winters = season(2028, [0, 0, 0, 0, 1, 1]) +
     season(2027, [0, 0, 0, 0, 3, 5], { February: { 28: 1, 29: 3 } })
   const { current, prior } = parseCounty(winters, '2029-03-01')
   assert.equal(current.length, 152)
   assert.deepEqual(current.slice(-2), [1, 2])
-  assert.deepEqual(prior.slice(-2), [1, 8])
+  assert.deepEqual(prior.slice(150, 152), [1, 8])
   const first = parseCounty(html, '2026-10-01')
   assert.deepEqual(first.current, [0])
-  assert.deepEqual(first.prior, [0])
+  assert.equal(first.prior.length, 243)
+  assert.equal(first.prior.at(-1), 106.75)
 })

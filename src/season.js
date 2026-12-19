@@ -31,6 +31,14 @@ export function seasonWindow(lat, tz, now = new Date()) {
   return { year, startMonth, start: iso(start), end: iso(end) }
 }
 
+// Both historical lines span the full calendar, including the county's
+// shorter October–May season, regardless of the latest observation.
+export function seasonDates({ year, startMonth = 9 }) {
+  const start = Date.UTC(year, startMonth, 1)
+  const end = Date.UTC(year + 1, startMonth === 9 ? 5 : startMonth, 1)
+  return Array.from({ length: (end - start) / day }, (_, i) => iso(new Date(start + i * day)))
+}
+
 export function summarizeSeasons(data, { year, startMonth, start, end }) {
   const { time, snowfall_sum: snow } = data.daily
   if (data.daily_units.snowfall_sum !== 'cm' || snow.length !== time.length)
@@ -45,7 +53,6 @@ export function summarizeSeasons(data, { year, startMonth, start, end }) {
 
   const seasons = [[], [], []]
   const current = []
-  const prior = []
   const lastWinter = new Map()
   let running = 0
   const first = Date.parse(start)
@@ -62,13 +69,15 @@ export function summarizeSeasons(data, { year, startMonth, start, end }) {
     running += inches
     const key = time[i].slice(5)
     if (season === seasons[1]) lastWinter.set(key, running)
-    if (season === seasons[0]) {
-      current.push(running)
-      prior.push(lastWinter.get(key === '02-29' ? '02-28' : key))
-    }
+    if (season === seasons[0]) current.push(running)
   }
+  const prior = seasonDates({ year, startMonth }).map(date => {
+    const key = date.slice(5)
+    return lastWinter.get(key === '02-29' ? '02-28' : key)
+  })
   const [monthly, previous, earlier] = seasons
-  return { year, checked, startMonth, monthly, previous, earlier, current, prior, previousToDate: prior.at(-1) }
+  const previousToDate = prior[current.length - 1]
+  return { year, checked, startMonth, monthly, previous, earlier, current, prior, previousToDate }
 }
 
 let recent
