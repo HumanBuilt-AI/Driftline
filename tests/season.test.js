@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { inUpperPeninsula, seasonWindow, summarizeSeasons } from '../src/season.js'
+import { inUpperPeninsula, localDate, seasonWindow, summarizeSeasons } from '../src/season.js'
 
 test('The gauge covers all 15 U.P. counties, including Mackinac Island', () => {
   for (const [lat, lon] of [
@@ -16,6 +16,12 @@ test('Mackinaw City, Ontario, Wisconsin and distant cities use local history', (
     [45.777, -84.73], [46.524, -84.345], [45.099, -87.63],
     [41.85, -87.65], [-37.814, 144.963],
   ]) assert.equal(inUpperPeninsula({ lat, lon }), false)
+})
+
+test('Today follows the chart timezone even across midnight and leap day', () => {
+  const now = new Date('2028-03-01T04:30:00Z')
+  assert.equal(localDate('America/Detroit', now), '2028-02-29')
+  assert.equal(localDate('Australia/Melbourne', now), '2028-03-01')
 })
 
 test('The season ends with the last full day in the selected time zone', () => {

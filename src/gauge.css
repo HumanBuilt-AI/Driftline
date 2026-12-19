@@ -500,6 +500,25 @@
 #trendScale {
   flex-direction: column;
 }
+.trend-plot:has(#trendToday) {
+  margin-top: 34px;
+}
+#trendScale:has(#trendToday)::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 var(--today);
+  width: 2px;
+  transform: translateX(-50%);
+  background: radial-gradient(circle, #dcecff99 0.8px, transparent 1px) center top / 2px 5px repeat-y;
+}
+#trendToday {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: clamp(16px, var(--today), 100% - 16px);
+  transform: translateX(-50%);
+  color: #c8d9ef;
+  font-weight: 500;
+}
 #trendScale span {
   text-align: right;
   line-height: 0;
@@ -528,6 +547,9 @@
   position: absolute;
   height: 100%;
   border-left: 1px solid #dbe6ff52;
+}
+#trendCursor.near-today {
+  border-color: transparent;
 }
 #trendCursor i {
   left: -1px;

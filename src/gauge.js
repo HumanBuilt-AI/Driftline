@@ -1,5 +1,5 @@
 import './gauge.css'
-import { getSeasons, inUpperPeninsula, seasonDates } from './season.js'
+import { getSeasons, inUpperPeninsula, localDate, seasonDates } from './season.js'
 import { drawTrend } from './trend.js'
 import { countyAverage, getSeasonAverage } from './averages.js'
 import snapshot from './keweenaw.json'
@@ -73,7 +73,7 @@ function drawMonths(names, values, format) {
   show(values.length === names.length ? values.indexOf(Math.max(...values)) : values.length - 1)
 }
 
-function render(report, metric, selected = 0) {
+function render(report, metric, selected = 0, tz = 'America/Detroit') {
   const local = Boolean(report.earlier)
   const start = local ? report.startMonth : 9
   const names = months.concat(months).slice(start, start + (local ? 12 : 8))
@@ -81,6 +81,7 @@ function render(report, metric, selected = 0) {
   const year = report.year
   const factor = metric ? 2.54 : 1
   const dates = seasonDates(report)
+  const today = dates.indexOf(localDate(tz))
   let averages = local ? undefined : dates.map(countyAverage)
   const format = (inches) =>
     Number((inches * factor).toFixed(metric ? 1 : 2)) + (metric ? ' cm' : '″')
@@ -142,12 +143,12 @@ function render(report, metric, selected = 0) {
     button.onclick = () => select(i)
     seasons.append(button)
   }
-  drawTrend(dates, report, averages, factor, format)
+  drawTrend(dates, report, averages, factor, format, today)
   select(selected)
   // Preserve the selected date, season tab and month focus when the archive arrives.
   return (value) => {
     averages = value
-    drawTrend(dates, report, averages, factor, format, el('trendDay').valueAsNumber)
+    drawTrend(dates, report, averages, factor, format, today, el('trendDay').valueAsNumber)
     drawScale()
   }
 }
@@ -194,7 +195,7 @@ export async function openGauge(metric, site, tz) {
     if (local) {
       const history = await getSeasons(site, tz, signal)
       if (signal.aborted || !dialog.open) return
-      const setAverage = render(history, metric)
+      const setAverage = render(history, metric, 0, tz)
       status.hidden = true
       display.hidden = el('seasons').hidden = false
       const average = await getSeasonAverage(site, tz, history, signal).catch(() => null)

@@ -9,7 +9,7 @@ function chartMax(peak) {
   return step * unit * 4
 }
 
-export function drawTrend(dates, report, average, factor, format, index = report.current.length - 1) {
+export function drawTrend(dates, report, average, factor, format, today, index = report.current.length - 1) {
   const chart = el('seasonTrend')
   const slider = el('trendDay')
   const last = dates.length - 1
@@ -48,8 +48,21 @@ export function drawTrend(dates, report, average, factor, format, index = report
     span.textContent = text
     return span
   }
-  el('trendScale').replaceChildren(...[4, 3, 2, 1, 0].map(i => tick(format(max * i / 4 / factor))))
+  const scale = el('trendScale')
+  scale.replaceChildren(...[4, 3, 2, 1, 0].map(i => tick(format(max * i / 4 / factor))))
   const dateLabel = i => label.format(new Date(dates[i]))
+  // Today is independent of the latest observation and the movable cursor.
+  if (today >= 0) {
+    const marker = document.createElement('time')
+    marker.id = 'trendToday'
+    marker.dateTime = dates[today]
+    marker.textContent = 'Today'
+    scale.style.setProperty('--today', x(today) * 100 + '%')
+    scale.append(marker)
+    slider.setAttribute('aria-description', 'Today is ' + dateLabel(today))
+  } else {
+    slider.removeAttribute('aria-description')
+  }
   const intervals = Math.min(4, last)
   el('trendDates').replaceChildren(...Array.from({ length: intervals + 1 },
     (_, i) => tick(dateLabel(Math.round(last * i / (intervals || 1))))))
@@ -58,7 +71,9 @@ export function drawTrend(dates, report, average, factor, format, index = report
     const date = dateLabel(i)
     endpoint.hidden = i === cutoff
     el('trendDate').textContent = date
-    el('trendCursor').style.left = x(i) * 100 + '%'
+    const cursor = el('trendCursor')
+    cursor.style.left = x(i) * 100 + '%'
+    cursor.classList.toggle('near-today', today >= 0 && Math.abs(i - today) <= 1)
     const summary = [date]
     for (const { values, key, dot } of series) {
       if (!values) continue

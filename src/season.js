@@ -21,10 +21,14 @@ const day = 86400000
 
 // Work with calendar days in the map center's timezone. UTC is only used
 // for date arithmetic so a daylight-saving change never skips a day.
-export function seasonWindow(lat, tz, now = new Date()) {
+export function localDate(tz, now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz }).formatToParts(now)
   const today = Object.fromEntries(parts.map(({ type, value }) => [type, Number(value)]))
-  const end = new Date(Date.UTC(today.year, today.month - 1, today.day - 1))
+  return iso(new Date(Date.UTC(today.year, today.month - 1, today.day)))
+}
+
+export function seasonWindow(lat, tz, now = new Date()) {
+  const end = new Date(Date.parse(localDate(tz, now)) - day)
   const startMonth = lat < 0 ? 0 : 6
   const year = end.getUTCFullYear() - Number(end.getUTCMonth() < startMonth)
   const start = new Date(Date.UTC(year - 2, startMonth, 1))
