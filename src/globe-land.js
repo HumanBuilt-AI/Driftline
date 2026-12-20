@@ -1,24 +1,38 @@
 import * as THREE from 'three'
 import { N, span } from './data.js'
 import { cityGeometry } from './buildings.js'
+import { addLiftBridge } from './lift-bridge.js'
 
-// The miniature uses the neighborhood's half-mile map coordinates. Its
+// The miniature uses the globe's local map coordinates. Its
 // permanent snow is decorative, independent of the map's weather layer.
-export function winterVillage(field, layers) {
+export function winterVillage(
+  field,
+  layers,
+  { bridge = false, radius = 0.5 } = {},
+) {
   const village = new THREE.Group()
   const values = Array.from(field)
     .filter(Number.isFinite)
     .sort((a, b) => a - b)
   const sea = values[Math.floor(values.length * 0.02)]
-  const relief = Math.max(65, values[Math.floor(values.length * 0.98)] - sea)
+  const relief = Math.max(
+    bridge ? 46 : 65,
+    values[Math.floor(values.length * 0.98)] - sea,
+  )
   function ground(x, z) {
     const i = Math.round((x / span + 0.5) * (N - 1))
     const j = Math.round((z / span + 0.5) * (N - 1))
     const level = (field[j * N + i] - sea) / relief
-    const rim = THREE.MathUtils.smoothstep(Math.hypot(x, z), 0.7, 1)
+    const rim = THREE.MathUtils.smoothstep(
+      Math.hypot(x, z),
+      bridge ? 0.81 : 0.7,
+      1,
+    )
     return (
       0.025 +
-      (1 - rim) * (0.014 + THREE.MathUtils.clamp(level || 0, 0, 1.25) * 0.36)
+      (1 - rim) *
+        (0.014 +
+          THREE.MathUtils.clamp(level || 0, 0, 1.25) * (bridge ? 0.51 : 0.36))
     )
   }
   const land = new THREE.RingGeometry(0, 1.004, 480, 150)
@@ -67,7 +81,7 @@ export function winterVillage(field, layers) {
     rings[0].every(({ x, z }) => x * x + z * z < 0.98 * 0.98),
   )
   if (blocks.length) {
-    const buildings = cityGeometry(blocks, ground, 0.5)
+    const buildings = cityGeometry(blocks, ground, radius)
     const { position, shade } = buildings.attributes
     for (let i = 0; i < position.count; i += 3) {
       if (shade.getX(i) !== 1) continue
@@ -128,5 +142,9 @@ export function winterVillage(field, layers) {
     })
     village.add(new THREE.Mesh(buildings, material))
   }
-  return { village, floor, features }
+  return {
+    village,
+    floor: bridge ? addLiftBridge(village, floor, radius) : floor,
+    features,
+  }
 }

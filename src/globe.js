@@ -122,19 +122,18 @@ function powder(floor) {
 
 export function mountGlobe(
   stage,
-  { field, layers, name, signal, shake, motion, phoneMotion, hint, permission },
+  { field, layers, name, view, signal, shake, motion, phoneMotion, hint, permission },
 ) {
   const scene = new THREE.Scene()
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 12)
-  camera.position.set(0, 2.58, 4.6)
-  camera.lookAt(0, 0.63, 0)
+  const bridge = view?.bridge
   const root = new THREE.Group()
   scene.add(root)
-  const { village, floor, features } = winterVillage(field, layers)
+  const { village, floor, features } = winterVillage(field, layers, view)
   const snow = powder(floor)
   village.add(snow.flakes)
   root.add(...glassShell(), village, pedestal(name))
-  village.rotation.y = 2.4
+  village.rotation.y = bridge ? 1.38 : 2.4
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(3.2, 3.2),
     new THREE.ShaderMaterial({
@@ -157,7 +156,7 @@ export function mountGlobe(
   canvas.tabIndex = 0
   canvas.setAttribute(
     'aria-label',
-    name +
+    name + (bridge ? ' · Portage Lake Lift Bridge' : '') +
       ' snow globe. Drag or use arrow keys to turn. Tap or press Space to shake.',
   )
   let frame = 0,
@@ -189,7 +188,16 @@ export function mountGlobe(
   function resize() {
     const { clientWidth: w, clientHeight: h } = stage
     if (!w || !h) return
-    const scale = Math.min(w / 2.63, h / 2.71)
+    // Crop into the crossing in portrait. Wide screens have enough room
+    // for the whole shell around the same close-up of the two banks.
+    const closeUp = bridge && w < h
+    canvas.classList.toggle('bridge-closeup', Boolean(closeUp))
+    const aim = closeUp ? 0.33 : 0.63
+    camera.position.set(0, aim + 1.95, 4.6)
+    camera.lookAt(0, aim, 0)
+    const scale = closeUp
+      ? Math.min(w * 0.66, h * 0.46)
+      : Math.min(w / 2.63, h / (bridge ? 2.54 : 2.71))
     camera.left = -w / (2 * scale)
     camera.right = -camera.left
     camera.top = h / (2 * scale)

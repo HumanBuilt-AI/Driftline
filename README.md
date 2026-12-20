@@ -12,6 +12,8 @@ The building button switches between the area view and a half-mile neighborhood.
 
 Tap **Snow Globe** below the map. On a supported phone over HTTPS, allow motion access if prompted, then shake the phone back and forth. A stronger shake lifts more snow. If you enter through a direct link, the logo or Settings, tap **Enable motion** first. Tap **Motion on** to turn it off. The choice lasts until reload. Sensor readings stay on the device and the globe stops listening when closed or when the page is hidden.
 
+For Houghton and Hancock, the globe centers on the Portage Lake Lift Bridge and shows 0.34 miles on each side. A simplified model of the [lift span and towers](https://www.southlandholdings.com/featured-projects/portage-lake-lift-bridge/) follows the mapped crossing, with exaggerated vertical relief for legibility. GPS locations within 900 meters of the span also get this view. Other locations retain the half-mile neighborhood globe. Opening the globe leaves the main map and weather location unchanged.
+
 Drag to rotate, tap the globe, or use **Shake**. Arrow keys and Space also work. With Weather animation off, the snow changes position without animation and phone motion stays off.
 
 ## Data and limitations

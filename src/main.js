@@ -49,6 +49,7 @@ import { replayControls } from './replay.js'
 import { openGauge } from './gauge.js'
 import { inUpperPeninsula } from './season.js'
 import { requestGlobeMotion } from './globe-motion.js'
+import { globeView } from './globe-view.js'
 import './globe.css'
 
 createIcons({
@@ -614,7 +615,8 @@ async function showGlobe({ retry = false, permission } = {}) {
   globeSession?.abort()
   globeSession = new AbortController()
   const { signal } = globeSession
-  const name = siteName()
+  const view = globeView(site)
+  const { name } = view
   const status = el('globeStatus')
   const shake = el('shake')
   const phoneMotion = el('phoneMotion')
@@ -628,8 +630,8 @@ async function showGlobe({ retry = false, permission } = {}) {
   }
   status.textContent = 'Building ' + name + '…'
   try {
-    const grid = layout(site, 0.5)
-    const nearby = !retry && radius === 0.5 && model?.layers
+    const grid = layout(view.center, view.radius)
+    const nearby = !retry && view.center === site && radius === view.radius && model?.layers
     const [{ mountGlobe }, field, layers] = await Promise.all([
       import('./globe.js'),
       nearby ? model.field : elevation(grid),
@@ -642,7 +644,7 @@ async function showGlobe({ retry = false, permission } = {}) {
     }
     hint('Drag to rotate · Tap to shake')
     mountGlobe(el('globeStage'), {
-      field, layers, name, signal, shake, phoneMotion, hint, permission,
+      field, layers, name, view, signal, shake, phoneMotion, hint, permission,
       motion: el('motion').checked,
     })
     shake.hidden = false
