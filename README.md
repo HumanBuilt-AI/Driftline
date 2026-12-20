@@ -14,7 +14,7 @@ Tap **Snow Globe** below the map. On a supported phone over HTTPS, allow motion 
 
 For Houghton and Hancock, the globe centers on the Portage Lake Lift Bridge and shows 0.34 miles on each side. A simplified model of the [lift span and towers](https://www.southlandholdings.com/featured-projects/portage-lake-lift-bridge/) follows the mapped crossing, with exaggerated vertical relief for legibility. GPS locations within 900 meters of the span also get this view. Other locations retain the half-mile neighborhood globe. Opening the globe leaves the main map and weather location unchanged.
 
-Drag to rotate, tap the globe, or use **Shake**. Arrow keys and Space also work. With Weather animation off, the snow changes position without animation and phone motion stays off.
+Spread two fingers to zoom in, pinch to zoom out, or move both fingers together to explore the enlarged view. Reopening the globe restores the starting view. Drag with one finger to rotate, tap the globe, or use **Shake**. Arrow keys and Space also work. With Weather animation off, the snow changes position without animation and phone motion stays off.
 
 ## Data and limitations
 

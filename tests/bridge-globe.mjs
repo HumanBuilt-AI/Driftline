@@ -44,6 +44,36 @@ try {
     await globe.evaluate((el) => el.classList.contains('bridge-closeup')),
   )
   await capture('portrait')
+  const client = await page.context().newCDPSession(page)
+  const zoom = () => globe.getAttribute('aria-description')
+  const initialZoom = await zoom()
+  async function pinch(from, to, cancel = false) {
+    const touch = (type, gap) => client.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: gap ? [
+        { id: 1, x: 195 - gap / 2, y: 430 },
+        { id: 2, x: 195 + gap / 2, y: 430 },
+      ] : [],
+    })
+    await touch('touchStart', from)
+    for (let i = 1; i <= 4; i++)
+      await touch('touchMove', from + (to - from) * i / 4)
+    await touch(cancel ? 'touchCancel' : 'touchEnd')
+    assert.equal(await page.evaluate(() => visualViewport.scale), 1)
+  }
+  await pinch(100, 200)
+  assert.ok(parseInt(await zoom()) > parseInt(initialZoom) * 1.9)
+  await capture('detail')
+  await pinch(100, 240, true)
+  assert.equal(await zoom(), '400% zoom')
+  await pinch(300, 50)
+  assert.equal(await zoom(), '80% zoom')
+  await capture('full')
+  await page.tap('#globe .close')
+  await globe.waitFor({ state: 'detached' })
+  await page.tap('#openGlobe')
+  await globe.waitFor()
+  assert.equal(await zoom(), initialZoom)
   await page.tap('#shake')
   await globe.press('ArrowRight')
   await globe.press('ArrowLeft')
@@ -85,7 +115,7 @@ try {
   assert.equal(await globe.count(), 1)
   assert.deepEqual(errors, [])
   console.log(
-    'Bridge view, keyboard, drag, shake, resize, map state, reopen and offline retry passed',
+    'Bridge view, pinch zoom, keyboard, drag, shake, resize, map state, reopen and offline retry passed',
   )
 } finally {
   await browser?.close()

@@ -157,7 +157,7 @@ export function mountGlobe(
   canvas.setAttribute(
     'aria-label',
     name + (bridge ? ' · Portage Lake Lift Bridge' : '') +
-      ' snow globe. Drag or use arrow keys to turn. Tap or press Space to shake.',
+      ' snow globe. Drag or use arrow keys to turn. Pinch to zoom. Tap or press Space to shake.',
   )
   let frame = 0,
     last = 0,
@@ -166,6 +166,8 @@ export function mountGlobe(
     rock = 0,
     falling = motion,
     hold = null
+  const contacts = new Map()
+  let pinch = null
   function schedule() {
     if (!frame && !document.hidden && !signal.aborted)
       frame = requestAnimationFrame(draw)
@@ -185,28 +187,40 @@ export function mountGlobe(
     renderer.render(scene, camera)
     if (falling || rock || (!hold && Math.abs(spin) > 0.005)) schedule()
   }
+  // Keep the orthographic view in scene units. A zoom of 1 fits the glass.
+  const offset = new THREE.Vector2()
+  let fit, zoom, adjusted = false
+  camera.position.set(0, 2.58, 4.6)
+  camera.lookAt(0, 0.63, 0)
+  function frameGlobe() {
+    const { clientWidth: w, clientHeight: h } = stage
+    const scale = fit * zoom
+    // Bring the globe back to center as the entire shell comes into view.
+    const limit = Math.max(0, 1 - 1 / zoom)
+    offset.clampScalar(-limit, limit)
+    camera.left = offset.x - w / (2 * scale)
+    camera.right = offset.x + w / (2 * scale)
+    camera.top = offset.y + h / (2 * scale)
+    camera.bottom = offset.y - h / (2 * scale)
+    camera.updateProjectionMatrix()
+    snow.flakes.material.uniforms.scale.value = scale * renderer.getPixelRatio()
+    canvas.classList.toggle('bridge-closeup', bridge && w < h && zoom > 1.1)
+    canvas.setAttribute('aria-description', Math.round(zoom * 100) + '% zoom')
+    schedule()
+  }
   function resize() {
     const { clientWidth: w, clientHeight: h } = stage
     if (!w || !h) return
-    // Crop into the crossing in portrait. Wide screens have enough room
-    // for the whole shell around the same close-up of the two banks.
-    const closeUp = bridge && w < h
-    canvas.classList.toggle('bridge-closeup', Boolean(closeUp))
-    const aim = closeUp ? 0.33 : 0.63
-    camera.position.set(0, aim + 1.95, 4.6)
-    camera.lookAt(0, aim, 0)
-    const scale = closeUp
-      ? Math.min(w * 0.66, h * 0.46)
-      : Math.min(w / 2.63, h / (bridge ? 2.54 : 2.71))
-    camera.left = -w / (2 * scale)
-    camera.right = -camera.left
-    camera.top = h / (2 * scale)
-    camera.bottom = -camera.top
-    camera.updateProjectionMatrix()
+    fit = Math.min(w / 2.63, h / (bridge ? 2.54 : 2.71))
+    if (!adjusted) {
+      const closeUp = bridge && w < h
+      zoom = closeUp ? Math.min(w * 0.66, h * 0.46) / fit : 1
+      offset.set(0, closeUp ? -0.30 * Math.cos(camera.rotation.x) : 0)
+    }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     renderer.setSize(w, h, false)
-    snow.flakes.material.uniforms.scale.value = scale * renderer.getPixelRatio()
-    schedule()
+    frameGlobe()
+    if (pinch) beginPinch()
   }
   const observer = new ResizeObserver(resize)
   observer.observe(stage)
@@ -222,9 +236,34 @@ export function mountGlobe(
   }
   listen(shake, 'click', () => shakeUp())
   if (motion) phoneShake(phoneMotion, hint, shakeUp, signal, permission)
+  function measurePinch() {
+    const [a, b] = contacts.values()
+    const rect = canvas.getBoundingClientRect()
+    return {
+      distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+      x: (a.x + b.x - rect.left - rect.right) / 2,
+      y: (rect.top + rect.bottom - a.y - b.y) / 2,
+    }
+  }
+  function beginPinch() {
+    const { distance, x, y } = measurePinch()
+    pinch = {
+      distance, zoom,
+      x: offset.x + x / (fit * zoom),
+      y: offset.y + y / (fit * zoom),
+    }
+  }
   listen(canvas, 'pointerdown', (e) => {
-    if (hold || e.button !== 0) return
+    if (e.button !== 0 || contacts.size >= 2) return
     canvas.setPointerCapture(e.pointerId)
+    contacts.set(e.pointerId, new THREE.Vector2(e.clientX, e.clientY))
+    spin = 0
+    if (contacts.size === 2) {
+      // Neither finger should trigger a tap, flick or shake on release.
+      hold = null
+      beginPinch()
+      return
+    }
     hold = {
       id: e.pointerId,
       startY: e.clientY,
@@ -233,9 +272,20 @@ export function mountGlobe(
       last: e.timeStamp,
       distance: 0,
     }
-    spin = 0
   })
   listen(canvas, 'pointermove', (e) => {
+    const contact = contacts.get(e.pointerId)
+    if (!contact) return
+    contact.set(e.clientX, e.clientY)
+    if (pinch) {
+      const { distance, x, y } = measurePinch()
+      adjusted = true
+      zoom = THREE.MathUtils.clamp(pinch.zoom * distance / pinch.distance, 0.8, 4)
+      // Keep the same point under the fingers as they spread or move.
+      offset.set(pinch.x - x / (fit * zoom), pinch.y - y / (fit * zoom))
+      frameGlobe()
+      return
+    }
     if (e.pointerId !== hold?.id) return
     const dx = e.clientX - hold.x,
       dy = e.clientY - hold.y
@@ -252,8 +302,15 @@ export function mountGlobe(
     Object.assign(hold, { x: e.clientX, y: e.clientY, last: e.timeStamp })
     schedule()
   })
-  listen(canvas, 'pointerup', (e) => {
+  function release(e) {
+    if (!contacts.delete(e.pointerId)) return
+    pinch = null
     if (e.pointerId !== hold?.id) return
+    if (e.type !== 'pointerup') {
+      hold = null
+      spin = 0
+      return
+    }
     if (e.timeStamp - hold.last > 100 || hold.distance < 6) spin = 0
     if (
       hold.distance < 6 ||
@@ -263,13 +320,9 @@ export function mountGlobe(
       shakeUp(Math.sign(spin) || 1)
     hold = null
     schedule()
-  })
-  listen(canvas, 'lostpointercapture', (e) => {
-    if (e.pointerId === hold?.id) {
-      hold = null
-      spin = 0
-    }
-  })
+  }
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
+    listen(canvas, type, release)
   listen(canvas, 'keydown', (e) => {
     if (e.key === ' ' || e.key === 'Enter') {
       if (!e.repeat) shakeUp()
