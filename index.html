@@ -164,9 +164,17 @@
           <i data-lucide="info"></i><span id="model">Model estimates</span>
         </button>
       </section>
-      <div class="gauge-launch">
+      <div class="map-actions">
         <button class="glass" id="openGauge" aria-haspopup="dialog" aria-controls="gauge" hidden>
           <i data-lucide="ruler"></i><span id="gaugeButton">Season Tracker</span><i data-lucide="chevron-right"></i>
+        </button>
+        <button class="glass" id="globeButton" aria-haspopup="dialog" aria-controls="globe">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 17.5a9 9 0 1 1 12 0M6 17.5h12l2 4.5H4z"/>
+            <path d="m9 14 3-5 3 5ZM12 14v3" stroke-linecap="round"/>
+            <path d="M7.5 9h.01M15 6.5h.01M17.7 11h.01" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span>Snow Globe</span><i data-lucide="chevron-right"></i>
         </button>
       </div>
       <div class="widgets">
@@ -248,7 +256,12 @@
       <h2 id="globeTitle"></h2>
       <div id="globeStage"></div>
       <div class="globe-controls">
-        <button id="shake" class="glass" hidden><i data-lucide="snowflake"></i>Shake</button>
+        <div class="globe-actions">
+          <button id="shake" class="glass" hidden><i data-lucide="snowflake"></i>Shake</button>
+          <button id="phoneMotion" class="glass" hidden>
+            <i data-lucide="vibrate"></i><span>Enable motion</span>
+          </button>
+        </div>
         <p id="globeStatus" role="status"></p>
       </div>
     </dialog>

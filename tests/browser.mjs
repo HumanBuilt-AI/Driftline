@@ -63,7 +63,7 @@ try {
       .textContent.includes('mapped building footprints'),
   )
   const total = await page.innerText('#amount')
-  await page.click('#openGlobe')
+  await page.getByRole('button', { name: 'Snow Globe', exact: true }).click()
   await page.waitForSelector('#globeStage canvas')
   assert.match(await page.innerText('#globeTitle'), /Houghton/)
   assert.doesNotMatch(await page.innerText('#globeStatus'), /Terrain only/)
@@ -73,6 +73,7 @@ try {
   await page.keyboard.press('Space')
   await page.keyboard.press('Escape')
   await page.waitForSelector('#globeStage canvas', { state: 'detached' })
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'globeButton')
   assert.equal(await page.innerText('#amount'), total)
   assert.equal(await page.getAttribute('#neighborhood', 'aria-pressed'), 'true')
   await page.click('#play')

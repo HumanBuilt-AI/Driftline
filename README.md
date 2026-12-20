@@ -8,6 +8,12 @@ Houghton, Michigan is the starting view. Open the location menu to search or use
 
 The building button switches between the area view and a half-mile neighborhood. Drag to rotate and tilt, tap the compass to reset, or use arrow keys with the map focused. Tap a place to change the readout. Tap an unmarked point inside the ring for an interpolated estimate. Open the information panel for the current layer and sample details.
 
+## Neighborhood snow globe
+
+Tap **Snow Globe** below the map. On a supported phone over HTTPS, allow motion access if prompted, then shake the phone back and forth. A stronger shake lifts more snow. If you enter through a direct link, the logo or Settings, tap **Enable motion** first. Tap **Motion on** to turn it off. The choice lasts until reload. Sensor readings stay on the device and the globe stops listening when closed or when the page is hidden.
+
+Drag to rotate, tap the globe, or use **Shake**. Arrow keys and Space also work. With Weather animation off, the snow changes position without animation and phone motion stays off.
+
 ## Data and limitations
 
 - [Open-Meteo](https://open-meteo.com/en/docs) supplies model estimates for the center, 16 surrounding samples and up to six mapped places. Values between samples use inverse distance weighting. The color scale adjusts to the local range. Terrain lighting adds contrast independently. Neighborhood mode increases map detail without increasing weather resolution.
@@ -19,6 +25,8 @@ The building button switches between the area view and a half-mile neighborhood.
 ## Checks
 
 Run `npm test` for deterministic data tests. With the dev server running and Playwright Chromium installed, run `npm run test:browser` for a live-service smoke test. Set `CHROMIUM_PATH` to use an installed Chromium executable.
+
+Run `node tests/phone-motion.mjs` against the same server for simulated phone sensor and permission checks. To check sensitivity on hardware, try a slow tilt, a short back-and-forth shake, then a stronger shake.
 
 ## Season Tracker
 

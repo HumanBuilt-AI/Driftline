@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { winterVillage } from './globe-land.js'
+import { phoneShake } from './globe-motion.js'
 import { glassShell, pedestal, center, radius } from './globe-glass.js'
 
 function powder(floor) {
@@ -68,15 +69,15 @@ function powder(floor) {
   }
   scatter()
   let swirl = 0
-  function toss(direction) {
-    swirl = direction * 3.1
+  function toss(direction, strength) {
+    swirl = direction * 3.1 * strength
     for (const { p, v } of particles) {
       // The impulse travels upward from the floor. Airborne flakes get a
       // smaller kick, so a second shake doesn't pin them all to the dome.
       const lift = (0.9 + Math.random() * 6.6) * (1 - p.y * 0.47)
       v.set(
         p.z * swirl + (Math.random() - 0.5) * 1.4,
-        lift,
+        lift * strength,
         -p.x * swirl + (Math.random() - 0.5) * 1.4,
       )
     }
@@ -121,7 +122,7 @@ function powder(floor) {
 
 export function mountGlobe(
   stage,
-  { field, layers, name, signal, shake, motion },
+  { field, layers, name, signal, shake, motion, phoneMotion, hint, permission },
 ) {
   const scene = new THREE.Scene()
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 12)
@@ -203,15 +204,16 @@ export function mountGlobe(
   observer.observe(stage)
   resize()
   const listen = (node, type, fn) => node.addEventListener(type, fn, { signal })
-  function shakeUp(direction = 1) {
+  function shakeUp(direction = 1, strength = 1) {
     if (motion) {
-      snow.toss(direction)
+      snow.toss(direction, strength)
       falling = true
       rock = 0.85
     } else snow.scatter()
     schedule()
   }
   listen(shake, 'click', () => shakeUp())
+  if (motion) phoneShake(phoneMotion, hint, shakeUp, signal, permission)
   listen(canvas, 'pointerdown', (e) => {
     if (hold || e.button !== 0) return
     canvas.setPointerCapture(e.pointerId)

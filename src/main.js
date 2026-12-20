@@ -23,6 +23,7 @@ import {
   CloudRain,
   Sun,
   Moon,
+  Vibrate,
   CloudSun,
   CloudMoon,
   Snowflake,
@@ -47,11 +48,13 @@ import { animateWeatherIcon, counter, createThreads } from './motion.js'
 import { replayControls } from './replay.js'
 import { openGauge } from './gauge.js'
 import { inUpperPeninsula } from './season.js'
+import { requestGlobeMotion } from './globe-motion.js'
 import './globe.css'
 
 createIcons({
   icons: {
     Navigation,
+    Vibrate,
     Snowflake,
     ChevronDown,
     ChevronRight,
@@ -606,7 +609,7 @@ el('motion').onchange = (e) => {
 el('settings').onclick = () => el('preferences').showModal()
 const globe = el('globe')
 let globeSession
-async function showGlobe(retry = false) {
+async function showGlobe({ retry = false, permission } = {}) {
   replay.pause()
   globeSession?.abort()
   globeSession = new AbortController()
@@ -614,7 +617,9 @@ async function showGlobe(retry = false) {
   const name = siteName()
   const status = el('globeStatus')
   const shake = el('shake')
+  const phoneMotion = el('phoneMotion')
   shake.hidden = true
+  phoneMotion.hidden = true
   el('globeTitle').textContent = name + ' snow globe'
   if (!globe.open) globe.showModal()
   if (!map.hasWebGL) {
@@ -632,30 +637,41 @@ async function showGlobe(retry = false) {
     ])
     if (signal.aborted) return
     if (!layers?.loaded) throw Error('Neighborhood unavailable')
+    const hint = (text) => {
+      status.textContent = (layers.buildings.length ? '' : 'Terrain only · ') + text
+    }
+    hint('Drag to rotate · Tap to shake')
     mountGlobe(el('globeStage'), {
-      field, layers, name, signal, shake, motion: el('motion').checked,
+      field, layers, name, signal, shake, phoneMotion, hint, permission,
+      motion: el('motion').checked,
     })
     shake.hidden = false
-    status.textContent =
-      (layers.buildings.length ? '' : 'Terrain only · ') +
-      'Drag to rotate · Tap to shake'
   } catch (error) {
     if (signal.aborted) return
     console.warn('Snow globe unavailable', error)
     status.textContent = 'Couldn’t load the neighborhood. Check your connection.'
     const button = document.createElement('button')
     button.textContent = 'Try again'
-    button.onclick = () => showGlobe(true)
+    button.onclick = () => showGlobe({ retry: true, permission })
     status.append(' ', button)
   }
 }
 el('openGlobe').onclick = () => showGlobe()
+el('globeButton').onclick = () => {
+  const permission = map.hasWebGL && el('motion').checked ? requestGlobeMotion() : undefined
+  showGlobe({ permission })
+}
 el('globeSetting').onclick = () => {
   el('preferences').close()
   showGlobe()
 }
 globe.onclose = () => {
-  if (!globe.open) globeSession?.abort()
+  if (globe.open) return
+  globeSession?.abort()
+  if (location.hash === '#snow-globe') {
+    history.replaceState(history.state, '', location.pathname + location.search)
+    el('globeButton').focus({ preventScroll: true })
+  }
 }
 el('openGauge').onclick = () => {
   replay.pause()
@@ -765,7 +781,7 @@ async function start() {
     geography(layout(home, 10)).catch(() => null),
   )
   if (saved && (saved.lat !== home.lat || saved.lon !== home.lon))
-    load(saved, 10)
+    await load(saved, 10)
   else {
     el('sync').onclick = refresh
     refresh()
@@ -778,4 +794,10 @@ async function start() {
       })
       .catch(() => {})
 }
-start()
+function openLinkedGlobe() {
+  if (location.hash === '#snow-globe' && !globe.open) showGlobe()
+}
+start().then(() => {
+  openLinkedGlobe()
+  window.addEventListener('hashchange', openLinkedGlobe)
+})

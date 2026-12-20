@@ -1,23 +1,29 @@
-.gauge-launch {
+.map-actions {
   position: relative;
   height: 0;
   display: flex;
   justify-content: center;
   align-items: center;
+  gap: 10px;
   bottom: clamp(38px, 4.6vh, 55px);
   pointer-events: none;
 }
-#openGauge {
+.map-actions button {
   pointer-events: auto;
+  white-space: nowrap;
   padding: 0 16px;
   height: 40px;
   font-weight: 550;
   font-size: 14px;
 }
-#openGauge svg:first-child {
+.map-actions svg:first-child {
   color: #a5e1ff;
 }
-#openGauge svg:last-child {
+#globeButton svg:first-child {
+  width: 20px;
+  height: 20px;
+}
+.map-actions svg:last-child {
   width: 15px;
   color: var(--muted);
 }
@@ -288,15 +294,35 @@
 .gauge-links svg {
   width: 15px;
 }
-@media (max-width: 860px) {
-  .gauge-launch {
+@media (max-width: 1000px) {
+  .map-actions {
     height: auto;
     bottom: auto;
     margin: -6px 0 16px;
   }
-  #openGauge {
-    height: 42px;
+  .map-actions button {
+    height: 44px;
     font-size: 13px;
+  }
+}
+@media (max-width: 440px) {
+  .map-actions {
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-inline: var(--pad);
+  }
+  .map-actions button {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+  .map-actions svg:last-child {
+    display: none;
+  }
+}
+@media (max-width: 359px) {
+  .map-actions button {
+    font-size: 12px;
+    padding-inline: 8px;
   }
 }
 @media (max-width: 580px) {
