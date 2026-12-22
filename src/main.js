@@ -1,3 +1,4 @@
+import { mountSnowCap } from './snow-cap.js'
 import '@fontsource-variable/dm-sans/standard.css'
 import './style.css'
 import {
@@ -603,7 +604,16 @@ el('units').onchange = (e) => {
   displayedWeather = null
   update()
 }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+let removeSnowCap
+function updateSnowCap() {
+  removeSnowCap?.()
+  removeSnowCap = mountSnowCap(el('place'), !el('motion').checked || reducedMotion.matches)
+}
+updateSnowCap()
+reducedMotion.addEventListener('change', updateSnowCap)
 el('motion').onchange = (e) => {
+  updateSnowCap()
   localStorage.setItem('motion', e.target.checked)
   if (model) renderConditions(model.rows[chosen], true)
 }
