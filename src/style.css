@@ -142,6 +142,17 @@ button.glass:hover,
   gap: 11px;
   font-size: 16px;
 }
+/* Include the snow above the button in the swipe target. */
+#place {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#place::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0 0;
+}
 #place > .snow-cap {
   position: absolute;
   left: 0;

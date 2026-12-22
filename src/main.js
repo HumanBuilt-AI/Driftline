@@ -722,7 +722,27 @@ function results(items) {
     el('results').append(b)
   }
 }
-el('place').onclick = () => {
+const placeButton = el('place')
+let brushStart
+let swiped = false
+placeButton.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary) return
+  swiped = false
+  if (event.pointerType === 'mouse') return
+  brushStart = { id: event.pointerId, x: event.clientX }
+  placeButton.setPointerCapture(event.pointerId)
+})
+function trackBrush(event) {
+  if (event.pointerId !== brushStart?.id) return
+  if (Math.abs(event.clientX - brushStart.x) >= 8) swiped = true
+  if (event.type !== 'pointermove') brushStart = null
+}
+placeButton.addEventListener('pointermove', trackBrush)
+placeButton.addEventListener('pointerup', trackBrush)
+placeButton.addEventListener('pointercancel', () => { brushStart = null })
+placeButton.onclick = (event) => {
+  // A touch drag can generate a click on release. Keep keyboard activation.
+  if (swiped && event.detail !== 0) return
   el('geo').textContent = ''
   el('query').value = ''
   results(suggestions)
